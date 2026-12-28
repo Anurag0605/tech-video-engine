@@ -26,6 +26,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: stacktheory-pipeline
+  cancel-in-progress: false
+
 jobs:
   pipeline:
     runs-on: ubuntu-latest
@@ -67,7 +71,8 @@ jobs:
           git config user.email "bot@stacktheory.local"
           git add topics/pending.json
           git diff --cached --quiet || git commit -m "chore: stage daily topic proposal"
-          git push
+          git pull --rebase --autostash origin main
+          git push origin main
 
       - name: Email proposal for approval
         if: env.ACTION_MODE == 'propose' || env.ACTION_MODE == 'reject'
@@ -86,6 +91,18 @@ jobs:
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
+      - name: Ensure pending draft exists for APPROVE
+        if: env.ACTION_MODE == 'approve'
+        run: |
+          if [ ! -f topics/pending.json ]; then
+            echo "❌ No topics/pending.json found to approve. Run mode=propose first."
+            exit 1
+          fi
+
+      - name: Ensure Remotion Chrome Headless Shell
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        run: npx remotion browser ensure
+
       - name: Render verified 1080x1920 MP4
         if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
         run: node scripts/generate.mjs topics/pending.json
@@ -100,7 +117,8 @@ jobs:
           git config user.email "bot@stacktheory.local"
           git add "topics/${SLUG}.json" topics/pending.json
           git diff --cached --quiet || git commit -m "feat(topic): archive ${SLUG}"
-          git push
+          git pull --rebase --autostash origin main
+          git push origin main
 
       - name: Upload MP4 to Google Drive & email finished post
         if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'

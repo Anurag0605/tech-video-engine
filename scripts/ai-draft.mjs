@@ -16,6 +16,11 @@ const GEMINI_MODELS = [
   "gemini-flash-latest",
 ].filter(Boolean);
 
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const UNAVAILABLE_STATUSES = new Set([400, 404]);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Extract the master studio prompt inside the ```text ... ``` block in GEMINI_PROMPT.md.
  */
@@ -51,28 +56,138 @@ function stripJsonFences(text) {
     .trim();
 }
 
-async function discoverLiveFlashModels() {
+function sanitizeSlug(raw, fallback = "stacktheory-topic") {
+  const clean = String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return clean || `${fallback}-${Date.now()}`;
+}
+
+/**
+ * Query Google's ListModels API to discover every live generateContent-capable
+ * Gemini model available to this API key (Flash models prioritized first).
+ */
+async function discoverLiveModels() {
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) return [];
     const data = await res.json();
-    const models = (data.models || [])
+    const candidates = (data.models || [])
       .filter(
         (m) =>
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes("generateContent") &&
           /gemini/i.test(m.name) &&
-          /flash/i.test(m.name) &&
-          !/tts|audio|image|embedding|vision|live/i.test(m.name)
+          !/tts|audio|image|embedding|vision|live|robotics|computer-use/i.test(m.name)
       )
-      .map((m) => m.name.replace(/^models\//, ""))
-      .sort()
-      .reverse();
-    return models;
+      .map((m) => m.name.replace(/^models\//, ""));
+
+    const flash = candidates.filter((m) => /flash/i.test(m)).sort().reverse();
+    const others = candidates.filter((m) => !/flash/i.test(m)).sort().reverse();
+    return [...flash, ...others];
   } catch {
     return [];
   }
+}
+
+/**
+ * Call a single Gemini model with retry + exponential backoff on transient
+ * 429/500/502/503/504 errors and network timeouts.
+ */
+async function callSingleModelWithRetries(model, systemPrompt, userPrompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const body = JSON.stringify({
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+    generationConfig: {
+      temperature: 0.75,
+      responseMimeType: "application/json",
+    },
+  });
+
+  const maxTransientAttempts = 3;
+  let lastTransientErr;
+
+  for (let t = 1; t <= maxTransientAttempts; t++) {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(45000),
+      });
+    } catch (netErr) {
+      lastTransientErr = new Error(`Network/timeout (${model}): ${netErr.message}`);
+      if (t < maxTransientAttempts) {
+        const waitMs = t * 2500;
+        console.warn(`   ⚠️  ${lastTransientErr.message} — retrying in ${waitMs / 1000}s...`);
+        await sleep(waitMs);
+        continue;
+      }
+      return { ok: false, tryNextModel: true, error: lastTransientErr };
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      const errBody = await res.text();
+      return {
+        ok: false,
+        fatal: true,
+        error: new Error(`Invalid GEMINI_API_KEY (HTTP ${res.status}): ${errBody.slice(0, 300)}`),
+      };
+    }
+
+    if (UNAVAILABLE_STATUSES.has(res.status)) {
+      const errBody = await res.text();
+      return {
+        ok: false,
+        tryNextModel: true,
+        error: new Error(`Model "${model}" unavailable (HTTP ${res.status}): ${errBody.slice(0, 220)}`),
+      };
+    }
+
+    if (RETRYABLE_STATUSES.has(res.status)) {
+      const errBody = await res.text();
+      lastTransientErr = new Error(
+        `Model "${model}" overloaded/transient (HTTP ${res.status}): ${errBody.slice(0, 220)}`
+      );
+      if (t < maxTransientAttempts) {
+        const waitMs = t * 3000 + Math.floor(Math.random() * 600);
+        console.warn(
+          `   ⚠️  ${model} returned HTTP ${res.status} (high demand) — retry ${t}/${maxTransientAttempts - 1} in ${(waitMs / 1000).toFixed(1)}s...`
+        );
+        await sleep(waitMs);
+        continue;
+      }
+      return { ok: false, tryNextModel: true, error: lastTransientErr };
+    }
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      return {
+        ok: false,
+        tryNextModel: true,
+        error: new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 300)}`),
+      };
+    }
+
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      return {
+        ok: false,
+        tryNextModel: true,
+        error: new Error(`Gemini (${model}) returned empty content`),
+      };
+    }
+
+    return { ok: true, model, text: stripJsonFences(text) };
+  }
+
+  return { ok: false, tryNextModel: true, error: lastTransientErr };
 }
 
 async function callGemini(systemPrompt, userPrompt) {
@@ -90,51 +205,31 @@ async function callGemini(systemPrompt, userPrompt) {
     if (!model || tried.has(model)) continue;
     tried.add(model);
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const outcome = await callSingleModelWithRetries(model, systemPrompt, userPrompt);
+    if (outcome.ok) {
+      console.log(`   ✓ Succeeded with model: ${outcome.model}`);
+      return outcome.text;
+    }
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.75,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
+    if (outcome.fatal) {
+      throw outcome.error;
+    }
 
-    if (res.status === 404 || res.status === 400) {
-      const errBody = await res.text();
-      console.warn(`   ⚠️  Model "${model}" unavailable (HTTP ${res.status}), trying next fallback...`);
-      lastErr = new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 300)}`);
-      if (!discovered && queue.length === 0) {
-        discovered = true;
-        const live = await discoverLiveFlashModels();
-        if (live.length > 0) {
-          console.log(`   🔎 Discovered live models for this key: ${live.slice(0, 4).join(", ")}`);
-          queue.push(...live);
-        }
+    lastErr = outcome.error;
+    console.warn(`   ↳ Falling back from "${model}": ${outcome.error?.message}`);
+
+    if (!discovered && queue.length === 0) {
+      discovered = true;
+      const live = await discoverLiveModels();
+      const fresh = live.filter((m) => !tried.has(m));
+      if (fresh.length > 0) {
+        console.log(`   🔎 Discovered live fallback models: ${fresh.slice(0, 5).join(", ")}`);
+        queue.push(...fresh.slice(0, 6));
       }
-      continue;
     }
-
-    if (!res.ok) {
-      const errBody = await res.text();
-      throw new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 400)}`);
-    }
-
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      throw new Error(`Gemini (${model}) returned empty content: ${JSON.stringify(data).slice(0, 300)}`);
-    }
-    console.log(`   ✓ Succeeded with model: ${model}`);
-    return stripJsonFences(text);
   }
 
-  throw lastErr || new Error("No available Gemini model succeeded.");
+  throw lastErr || new Error("All Gemini models failed or are temporarily overloaded.");
 }
 
 async function main() {
@@ -191,6 +286,10 @@ async function main() {
       console.warn(`   ⚠️  JSON parse failed: ${err.message}`);
       continue;
     }
+
+    // Enforce safe slug & consistent @stacktheory branding
+    parsed.id = sanitizeSlug(parsed.id || parsed.title);
+    parsed.channelHandle = "@stacktheory";
 
     const check = validateScript(parsed);
     if (check.ok) {

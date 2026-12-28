@@ -7,24 +7,55 @@ const ROOT = path.resolve(__dirname, "..");
 
 const WEBHOOK_URL = process.env.APPS_SCRIPT_WEBHOOK_URL;
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || "";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function postToAppsScript(payload) {
   if (!WEBHOOK_URL) {
     throw new Error("Missing APPS_SCRIPT_WEBHOOK_URL environment variable.");
   }
 
-  const res = await fetch(WEBHOOK_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret: WEBHOOK_SECRET, ...payload }),
-    redirect: "follow",
-  });
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: WEBHOOK_SECRET, ...payload }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(90000),
+      });
 
-  const body = await res.text();
-  if (!res.ok) {
-    throw new Error(`Apps Script webhook HTTP ${res.status}: ${body.slice(0, 300)}`);
+      const body = (await res.text()).trim();
+      if (!res.ok) {
+        throw new Error(`Apps Script HTTP ${res.status}: ${body.slice(0, 300)}`);
+      }
+      // Google Apps Script returns HTTP 200 even for auth/login pages or doPost errors!
+      if (/^<!doctype html|^<html/i.test(body)) {
+        throw new Error(
+          `Apps Script returned an HTML page (check that Web App deployment has "Who has access: Anyone" and uses the /exec URL)`
+        );
+      }
+      if (/^unauthorized/i.test(body)) {
+        throw new Error(
+          `Apps Script rejected WEBHOOK_SECRET ("Unauthorized") — ensure GitHub Secret WEBHOOK_SECRET matches CONFIG.WEBHOOK_SECRET`
+        );
+      }
+      if (/^error:/i.test(body)) {
+        throw new Error(`Apps Script error: ${body.slice(0, 300)}`);
+      }
+
+      console.log(`📨 Apps Script notified (${payload.event}): ${body.slice(0, 160)}`);
+      return;
+    } catch (err) {
+      lastErr = err;
+      const isFatal = /Unauthorized|HTML page/i.test(err.message);
+      if (isFatal || attempt === 3) throw err;
+      const waitMs = attempt * 2500;
+      console.warn(`⚠️  Webhook attempt ${attempt}/3 failed (${err.message}) — retrying in ${waitMs / 1000}s...`);
+      await sleep(waitMs);
+    }
   }
-  console.log(`📨 Apps Script notified (${payload.event}): ${body.slice(0, 160)}`);
+  throw lastErr;
 }
 
 async function main() {
@@ -33,6 +64,9 @@ async function main() {
 
   if (event === "proposal") {
     const draftPath = path.resolve(ROOT, process.argv[3] || "topics/pending.json");
+    if (!fs.existsSync(draftPath)) {
+      throw new Error(`Draft file not found: ${draftPath}`);
+    }
     const script = JSON.parse(fs.readFileSync(draftPath, "utf8"));
     const interview = script.scenes.find((s) => s.type === "interview-hook");
 
@@ -66,10 +100,15 @@ async function main() {
 
   if (event === "video") {
     const resultJsonPath = path.resolve(ROOT, process.argv[3]);
+    if (!fs.existsSync(resultJsonPath)) {
+      throw new Error(`Result metadata file not found: ${resultJsonPath}`);
+    }
     const meta = JSON.parse(fs.readFileSync(resultJsonPath, "utf8"));
     const mp4Buf = fs.readFileSync(meta.mp4Path);
     const mp4SizeMb = (mp4Buf.length / (1024 * 1024)).toFixed(2);
-    console.log(`📤 Uploading ${path.basename(meta.mp4Path)} (${mp4SizeMb} MB) to Apps Script -> Google Drive...`);
+    console.log(
+      `📤 Uploading ${path.basename(meta.mp4Path)} (${mp4SizeMb} MB) to Apps Script -> Google Drive...`
+    );
 
     await postToAppsScript({
       event: "video",

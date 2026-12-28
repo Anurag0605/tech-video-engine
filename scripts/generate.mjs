@@ -267,12 +267,15 @@ async function synthesizeSceneReliable(
   const { spokenText, replacements } = prepareSpeechText(displayText, customPronunciations);
   const secondaryVoice =
     FALLBACK_VOICES.find((v) => v !== primaryVoice) || "en-US-AndrewNeural";
+  const tertiaryVoice =
+    FALLBACK_VOICES.find((v) => v !== primaryVoice && v !== secondaryVoice) || "en-US-AvaNeural";
 
   const attempts = [
     { voice: primaryVoice, waitMs: 0 },
-    { voice: primaryVoice, waitMs: 900 },
-    { voice: primaryVoice, waitMs: 1800 },
-    { voice: secondaryVoice, waitMs: 2600 },
+    { voice: primaryVoice, waitMs: 1000 },
+    { voice: primaryVoice, waitMs: 2200 },
+    { voice: secondaryVoice, waitMs: 3200 },
+    { voice: tertiaryVoice, waitMs: 4200 },
   ];
 
   let lastError;
