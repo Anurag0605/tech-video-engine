@@ -71,7 +71,7 @@ function getKokoroSpeed(sceneType) {
  * Saves WAV -> converts to high-bitrate MP3 via bundled ffmpeg.
  */
 async function tryKokoroTTS(spokenText, displayText, outAbsPath, sceneType) {
-  const voice = process.env.KOKORO_VOICE || "am_michael";
+  const voice = process.env.KOKORO_VOICE || "am_puck";
   const speed = getKokoroSpeed(sceneType);
   const tts = await getKokoroModel();
   const tmpWav = outAbsPath.replace(/\.mp3$/i, ".kokoro.wav");

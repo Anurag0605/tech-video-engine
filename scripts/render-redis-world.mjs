@@ -95,50 +95,50 @@ const BEATS = [
   {
     id: "hook",
     speed: 1.32,
-    displayText: "Your database isn't slow. You're repeating yourself.",
-    speechSource: "Your database isn't slow. You're repeating yourself.",
+    displayText: "Your database isn't slow—you're repeating yourself!",
+    speechSource: "Wait! Your database isn't slow—you're just repeating yourself!",
   },
   {
     id: "problem",
     speed: 1.32,
-    displayText: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms.",
-    speechSource: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms.",
+    displayText: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms!",
+    speechSource: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms!",
   },
   {
     id: "fix",
     speed: 1.32,
-    displayText: "Put Redis in RAM beside your server. Repeat reads return instantly, and database load drops.",
-    speechSource: "Put Redis in RAM beside your server. Repeat reads return instantly, and database load drops.",
+    displayText: "Put Redis in RAM right beside your server. Repeat reads return instantly, and database load drops!",
+    speechSource: "So put Redis in RAM right beside your server! Repeat reads return instantly, and database load drops fast.",
   },
   {
     id: "one-request",
     speed: 1.32,
-    displayText: "First request checks Redis—MISS! It reads PostgreSQL and saves the key with a 60s TTL. Next request? HIT in 0.4ms—until the TTL ends.",
-    speechSource: "First request checks Redis—MISS! It reads PostgreSQL and saves the key with a sixty second TTL. Next request? HIT in 0.4ms—until the TTL ends.",
+    displayText: "First request checks Redis—MISS! It reads PostgreSQL and saves the key with a 60s TTL. Next request? HIT in 0.4ms—until the TTL ends!",
+    speechSource: "First request checks Redis—MISS! So it reads PostgreSQL and saves the key with a sixty second TTL. Next request? HIT in 0.4ms! Until the TTL ends.",
   },
   {
     id: "proof",
     speed: 1.32,
-    displayText: "Disk takes 480ms. RAM cache takes 0.4ms—about 1,000× faster.",
-    speechSource: "Disk takes 480ms. RAM cache takes 0.4ms—about 1,000× faster.",
+    displayText: "Disk takes 480ms. RAM cache takes 0.4ms—that's 1,000× faster!",
+    speechSource: "Disk takes 480ms. RAM cache takes 0.4ms—that's 1,000× faster!",
   },
   {
     id: "code",
     speed: 1.28,
-    displayText: "Five lines of code: check redis.get() first. On a miss, read PostgreSQL and call redis.set() for 60s.",
-    speechSource: "Five lines of code: check Redis dot get first. On a miss, read PostgreSQL and call Redis dot set for sixty seconds.",
+    displayText: "Just five lines of code: check redis.get() first! On a miss, read PostgreSQL and call redis.set() for 60s.",
+    speechSource: "Just five lines of code! Check Redis dot get first. On a miss, read PostgreSQL and call Redis dot set for sixty seconds.",
   },
   {
     id: "gotcha",
     speed: 1.3,
-    displayText: "Keep the real data in your database. If Redis restarts, RAM data can be lost.",
-    speechSource: "Keep the real data in your database. If Redis restarts, RAM data can be lost.",
+    displayText: "One catch: keep the real data in your database. If Redis restarts, RAM data can vanish.",
+    speechSource: "One catch though! Keep the real data in your database. If Redis restarts, RAM data can vanish.",
   },
   {
     id: "quiz",
     speed: 1.32,
-    displayText: "Quiz: a user changes their name, but sees the old one for 60s. Best fix? A, B, or C!",
-    speechSource: "Quiz: a user changes their name, but sees the old one for sixty seconds. Best fix? A, B, or C!",
+    displayText: "Quick quiz! A user changes their name, but sees the old one for 60s. Best fix? A, B, or C!",
+    speechSource: "Quick quiz! A user changes their name, but still sees the old one for sixty seconds. Best fix? A, B, or C!",
   },
 ];
 
@@ -169,7 +169,7 @@ async function synthKokoro(speechSource, outAbsPath, speed) {
     });
   }
   const prep = prepareSpeechText(speechSource, {}, { engine: "kokoro" });
-  const voice = process.env.KOKORO_VOICE || "am_michael";
+  const voice = process.env.KOKORO_VOICE || "am_puck";
   const tmpWav = outAbsPath.replace(/\.mp3$/i, ".wav");
   try {
     const audio = await cachedKokoro.generate(prep.spokenText, { voice, speed });
