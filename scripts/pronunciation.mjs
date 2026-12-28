@@ -204,6 +204,7 @@ export const CASE_INSENSITIVE_PRONUNCIATIONS = {
   "Pub/Sub": "pub sub",
 
   // Databases & Queues
+  Redis: "Reddiss",
   NoSQL: "No Sequel",
   PostgreSQL: "Postgres Q L",
   MySQL: "My Sequel",
@@ -335,11 +336,17 @@ export function prepareSpeechText(narration, customPronunciations = {}) {
   const spokenText = text.replace(allMatchRegex, (matched) => {
     const lower = matched.toLowerCase();
 
-    // 1. Per-topic override (always wins)
+    // 1. Per-topic override (skip malformed hyphenated overrides if we already have a curated rule)
     if (customLower.has(lower)) {
-      const spoken = customLower.get(lower);
-      replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
-      return spoken;
+      const customVal = customLower.get(lower);
+      const hasCurated =
+        Object.prototype.hasOwnProperty.call(CASE_SENSITIVE_PRONUNCIATIONS, matched) ||
+        ciLower.has(lower);
+      const isMalformedHyphenOverride = hasCurated && /-/.test(customVal);
+      if (!isMalformedHyphenOverride) {
+        replacements.push({ display: matched, spokenTokens: customVal.trim().split(/\s+/).filter(Boolean) });
+        return customVal;
+      }
     }
 
     // 2. Exact case-sensitive match (acronyms, Big-O, short codes)

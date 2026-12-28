@@ -223,6 +223,21 @@ test("prepareSpeechText handles plural acronyms, snake_case, Big-O, and leaves n
   assert.equal(restored.map((w) => w.text).join(" "), narration);
 });
 
+test("prepareSpeechText pronounces Redis cleanly and ignores bad hyphenated overrides", () => {
+  const { spokenText, replacements } = prepareSpeechText("Redis and API stay fast.", {
+    Redis: "Red-iss",
+    API: "A-P-I",
+  });
+  assert.equal(spokenText, "Reddiss and A P I stay fast.");
+  const tokens = spokenText.split(/\s+/).map((text, idx) => ({
+    text,
+    startSec: idx * 0.2,
+    endSec: idx * 0.2 + 0.18,
+  }));
+  const restored = restoreDisplayWords(tokens, replacements);
+  assert.equal(restored.map((w) => w.text).join(" "), "Redis and API stay fast.");
+});
+
 test("prepareSpeechText supports per-topic custom pronunciations", () => {
   const { spokenText } = prepareSpeechText("ClickHouse beats old engines.", {
     ClickHouse: "Click House",

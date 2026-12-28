@@ -4,6 +4,7 @@ import { Background } from "./components/Background";
 import { Captions } from "./components/Captions";
 import { ProgressBar } from "./components/ProgressBar";
 import { SceneFrame } from "./components/SceneFrame";
+import { AnnotatedChartScene } from "./scenes/AnnotatedChartScene";
 import { ArchitectureFlowScene } from "./scenes/ArchitectureFlowScene";
 import { CodeSpotlightScene } from "./scenes/CodeSpotlightScene";
 import { DeepDiveCardsScene } from "./scenes/DeepDiveCardsScene";
@@ -11,6 +12,7 @@ import { HookScene } from "./scenes/HookScene";
 import { InterviewHookScene } from "./scenes/InterviewHookScene";
 import { MetricSpotlightScene } from "./scenes/MetricSpotlightScene";
 import { PayoffOutroScene } from "./scenes/PayoffOutroScene";
+import { QueueFlowScene } from "./scenes/QueueFlowScene";
 import { SplitCompareScene } from "./scenes/SplitCompareScene";
 import { TimelineScene } from "./scenes/TimelineScene";
 import {
@@ -46,6 +48,10 @@ const renderScene = (
       return <MetricSpotlightScene data={scene} preset={preset} />;
     case "deep-dive-cards":
       return <DeepDiveCardsScene data={scene} preset={preset} sceneWords={sceneWords} />;
+    case "queue-flow":
+      return <QueueFlowScene data={scene} preset={preset} sceneWords={sceneWords} />;
+    case "annotated-chart":
+      return <AnnotatedChartScene data={scene} preset={preset} />;
     case "interview-hook":
       return (
         <InterviewHookScene

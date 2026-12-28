@@ -180,6 +180,47 @@ export interface InterviewHookSceneData {
   cta: string;
 }
 
+export interface QueueFlowSceneData {
+  type: "queue-flow";
+  narration: string;
+  title: string;
+  subtitle?: string;
+  incomingLabel: string;
+  incomingRate: string;
+  bucketLabel: string;
+  bucketCapacity: number;
+  fillRatio: number; // 0.3 to 1.0 (visual pressure level)
+  outflowLabel: string;
+  outflowRate: string;
+  droppedLabel?: string;
+  droppedCount?: string;
+  callout?: string;
+}
+
+export interface ChartSeries {
+  label: string;
+  tone: Tone;
+  /** 6 to 10 normalized Y values from 0 to 100 */
+  points: number[];
+  annotation?: string;
+  annotationIndex?: number;
+}
+
+export interface AnnotatedChartSceneData {
+  type: "annotated-chart";
+  narration: string;
+  kicker?: string;
+  title: string;
+  yAxisLabel: string;
+  xAxisLabel: string;
+  series: ChartSeries[];
+  takeawayBadge?: {
+    label: string;
+    value: string;
+    tone: Tone;
+  };
+}
+
 export interface OutroSceneData {
   type: "outro";
   narration: string;
@@ -196,6 +237,8 @@ export type SceneData =
   | TimelineSceneData
   | MetricSpotlightSceneData
   | DeepDiveCardsSceneData
+  | QueueFlowSceneData
+  | AnnotatedChartSceneData
   | InterviewHookSceneData
   | OutroSceneData;
 

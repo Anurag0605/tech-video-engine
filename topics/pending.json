@@ -3,44 +3,41 @@
   "title": "Rate Limiting Algorithms: Token Bucket vs Leaky Bucket",
   "category": "System Design",
   "complexity": "medium",
-  "learningObjective": "Master the architectural trade-offs between Token Bucket and Leaky Bucket rate limiting algorithms to prevent cascading backend failures.",
+  "learningObjective": "Understand how Token Bucket and Leaky Bucket handle traffic bursts differently, why naive Redis counters fail under concurrency, and when to pick each algorithm.",
   "channelHandle": "@stacktheory",
   "theme": "dark",
-  "visualPreset": "auto",
+  "visualPreset": "obsidian-blueprint",
   "voice": "en-US-BrianNeural",
-  "pronunciations": {
-    "Redis": "Red-iss",
-    "API": "A-P-I"
-  },
+  "pronunciations": {},
   "keywords": [
     "Rate Limiting",
     "Token Bucket",
     "Leaky Bucket",
     "Redis",
-    "Throttling",
-    "Distributed Systems",
-    "p99",
-    "Backpressure"
+    "429",
+    "Lua",
+    "atomic",
+    "bursts"
   ],
   "social": {
-    "youtubeTitle": "Why Your Rate Limiter is Dropping Valid Traffic #systemdesign",
-    "youtubeDescription": "Discover how Token Bucket and Leaky Bucket handle traffic spikes differently, and avoid cascading outages in production. Follow @stacktheory.",
+    "youtubeTitle": "Why Your Rate Limiter Drops Valid Traffic (Token vs Leaky Bucket) #systemdesign",
+    "youtubeDescription": "A 50-second breakdown of how Token Bucket and Leaky Bucket handle bursts, why naive Redis counters break under race conditions, and the exact Lua script production gateways use. Follow @stacktheory.",
     "thumbnailText": "TOKEN VS LEAKY",
     "coverHeadline": "Rate Limiting Architecture",
     "alternativeHooks": [
-      "Why your API gateway is lying to you",
-      "The hidden flaw in Redis rate limiters",
-      "Stop using the wrong rate limiter"
+      "Why your API gateway drops healthy users during traffic spikes",
+      "The hidden race condition inside Redis rate limiters",
+      "Stop using the wrong rate limiter in front of your database"
     ],
-    "caption": "Ever wonder why your API gateway returns 429 Too Many Requests even during normal traffic? It all comes down to choosing between Token Bucket and Leaky Bucket. Drop your guess below — A, B, or C? Answer is in the pinned comment!",
-    "pinnedComment": "Answer: B — Token Bucket allows sudden bursts up to capacity by accumulating credits, whereas Leaky Bucket smooths out bursts into a rigid, constant outflow rate. Option A is a trap because Leaky Bucket drops traffic when its queue overflows, not Token Bucket! Takeaway: Choose Token Bucket for user-facing APIs that need burst headroom, and Leaky Bucket for strict telemetry pipelines requiring uniform throughput.",
+    "caption": "Ever wonder why your API gateway throws 429 errors even when your servers look healthy? It comes down to Token Bucket vs Leaky Bucket.\n\nQuick Check: Your downstream database cannot tolerate ANY traffic spikes whatsoever. Which algorithm should you pick?\nA) Token Bucket\nB) Leaky Bucket\nC) Fixed Window Counter\n\nDrop A, B, or C below — full explanation is in the pinned comment!",
+    "pinnedComment": "Answer: B — Leaky Bucket! Token Bucket (A) is a trap here: it intentionally lets short bursts through up to bucket capacity, which can still overwhelm a fragile downstream database. Leaky Bucket smooths every burst into a strict, constant outflow rate. Interview rule of thumb: Token Bucket for user-facing APIs, Leaky Bucket for strict downstream DB protection.",
     "poll": {
-      "question": "Which rate limiter handles sudden traffic bursts best?",
+      "question": "Which rate limiter do you run in production?",
       "options": [
-        "Leaky Bucket",
         "Token Bucket",
-        "Fixed Window Counter",
-        "Sliding Window Log"
+        "Leaky Bucket",
+        "Sliding Window",
+        "Fixed Window"
       ]
     },
     "hashtags": [
@@ -63,12 +60,12 @@
         "value": "429 Error",
         "tone": "danger"
       },
-      "narration": "Why does your API rate limiter suddenly start throwing four twenty-nines when traffic spikes?"
+      "narration": "Why does your API rate limiter suddenly throw 429 errors the second traffic spikes—even when your servers have headroom?"
     },
     {
       "type": "architecture",
       "title": "Distributed Rate Limiting",
-      "subtitle": "Gateway to Backend Service",
+      "subtitle": "How gateway nodes share state in Redis",
       "nodes": [
         {
           "id": "client",
@@ -76,8 +73,8 @@
           "sublabel": "10k req/s",
           "icon": "users",
           "status": "neutral",
-          "x": 18,
-          "y": 42
+          "x": 50,
+          "y": 16
         },
         {
           "id": "gateway",
@@ -86,7 +83,7 @@
           "icon": "shield",
           "status": "accent",
           "x": 50,
-          "y": 42
+          "y": 43
         },
         {
           "id": "backend",
@@ -94,8 +91,8 @@
           "sublabel": "Protected Service",
           "icon": "server",
           "status": "healthy",
-          "x": 82,
-          "y": 42
+          "x": 50,
+          "y": 70
         }
       ],
       "edges": [
@@ -105,7 +102,7 @@
           "label": "Bursts",
           "tone": "danger",
           "dashed": false,
-          "packetCount": 5,
+          "packetCount": 3,
           "speed": "fast"
         },
         {
@@ -123,70 +120,56 @@
         "value": "12.4%",
         "tone": "danger"
       },
-      "narration": "At high scale, naive counters fall apart because concurrent atomic increments in Redis cause race conditions and inaccurate throttling."
+      "narration": "At scale, every gateway checks a shared Redis store. But naive read-then-write counters race each other, letting bursts slip straight through."
     },
     {
-      "type": "compare",
-      "title": "Algorithm Comparison",
-      "top": {
-        "label": "Token Bucket",
-        "badge": "Allows Bursts",
-        "cue": "bursts",
-        "tone": "fast",
-        "barPercent": 85,
-        "points": [
-          "Refills tokens at a constant rate",
-          "Allows sudden traffic bursts up to max capacity"
-        ]
-      },
-      "bottom": {
-        "label": "Leaky Bucket",
-        "badge": "Strict Flow",
-        "cue": "rigid",
-        "tone": "accent",
-        "barPercent": 50,
-        "points": [
-          "Queues incoming requests",
-          "Processes them at a rigid, steady outflow"
-        ]
-      },
-      "narration": "Token Bucket permits healthy traffic bursts, while Leaky Bucket forces a rigid outflow to protect fragile downstream databases."
+      "type": "queue-flow",
+      "title": "Token Bucket Under Load",
+      "subtitle": "Credits absorb bursts, overflow drops instantly",
+      "incomingLabel": "Incoming Burst",
+      "incomingRate": "10k req/s",
+      "bucketLabel": "Token Bucket",
+      "bucketCapacity": 8,
+      "fillRatio": 0.92,
+      "outflowLabel": "Protected Backend",
+      "outflowRate": "2k req/s",
+      "droppedLabel": "OVERFLOW · 429",
+      "droppedCount": "12.4% dropped",
+      "callout": "Tokens refill steadily; excess traffic gets rejected before hitting your DB.",
+      "narration": "So production gateways use a bucket. Credits fill at a steady rate, absorb brief spikes, and the moment the bucket overflows, extra requests get dropped with a 429."
     },
     {
-      "type": "deep-dive-cards",
-      "title": "Three Core Mechanics",
-      "subtitle": "How state is evaluated",
-      "items": [
+      "type": "annotated-chart",
+      "kicker": "Throughput Profile",
+      "title": "Token Bucket vs Leaky Bucket",
+      "yAxisLabel": "Req / sec",
+      "xAxisLabel": "Time",
+      "series": [
         {
-          "title": "Token Accumulation",
-          "badge": "Capacity",
-          "cue": "credits",
-          "detail": "Bucket fills with credits over time up to a maximum ceiling.",
-          "icon": "zap",
-          "tone": "fast"
+          "label": "Token Bucket",
+          "tone": "fast",
+          "points": [24, 30, 86, 94, 52, 34, 28],
+          "annotation": "Allows bursts",
+          "annotationIndex": 3
         },
         {
-          "title": "Queue Overflow",
-          "badge": "Dropping",
-          "cue": "overflows",
-          "detail": "Excess requests spill over and return immediate 429 responses.",
-          "icon": "alert",
-          "tone": "danger"
-        },
-        {
-          "title": "Atomic Lua Script",
-          "badge": "Redis",
-          "cue": "atomic",
-          "detail": "Executes get-and-refill logic in memory without race conditions.",
-          "icon": "database",
-          "tone": "accent"
+          "label": "Leaky Bucket",
+          "tone": "accent",
+          "points": [24, 30, 44, 44, 44, 44, 44],
+          "annotation": "Strict flat cap",
+          "annotationIndex": 5
         }
       ],
-      "narration": "It accumulates credits over time, overflows when request volume exceeds capacity, and executes atomic Lua scripts in Redis."
+      "takeawayBadge": {
+        "label": "Rule of Thumb",
+        "value": "Token = APIs · Leaky = DBs",
+        "tone": "fast"
+      },
+      "narration": "Here is the real trade-off. Token Bucket lets healthy bursts pass, while Leaky Bucket flattens traffic into a strict ceiling. Don't use Token Bucket in front of a fragile database."
     },
     {
       "type": "code",
-      "title": "Token Bucket in Redis Lua",
+      "title": "Atomic Check in Redis Lua",
       "filename": "ratelimit.lua",
       "lines": [
         "local key = KEYS[1]",
@@ -198,31 +181,31 @@
       "highlightLines": [
         5
       ],
-      "captionNote": "Atomic calculation prevents race conditions across instances.",
-      "narration": "Using Redis Lua scripts ensures token calculations remain strictly atomic across distributed gateway nodes."
+      "captionNote": "Single-threaded Lua execution eliminates Redis race conditions.",
+      "narration": "Running the refill math inside one Redis Lua script makes the check completely atomic across every gateway node."
     },
     {
       "type": "interview-hook",
-      "takeaway": "Match your rate limiter to downstream capacity, not client expectations.",
-      "highlightWord": "capacity,",
-      "questionLabel": "INTERVIEW CHALLENGE",
-      "question": "Which rate-limiting algorithm should you choose if your downstream database cannot tolerate any traffic spikes whatsoever?",
+      "takeaway": "Match your limiter to downstream capacity.",
+      "highlightWord": "capacity.",
+      "questionLabel": "TRICKY INTERVIEW QUESTION",
+      "question": "Your downstream database cannot tolerate ANY traffic spikes whatsoever. Which limiter do you pick?",
       "options": [
         {
           "key": "A",
-          "text": "Token Bucket because it scales better with Redis clusters"
+          "text": "Token Bucket"
         },
         {
           "key": "B",
-          "text": "Leaky Bucket because it smooths all bursts into a constant flow"
+          "text": "Leaky Bucket"
         },
         {
           "key": "C",
-          "text": "Fixed Window Counter because it resets every minute cleanly"
+          "text": "Fixed Window Counter"
         }
       ],
-      "cta": "Drop A, B, or C — check the pinned comment for the answer!",
-      "narration": "Match your rate limiter to downstream capacity, not client expectations. Drop A, B, or C — check the pinned comment to see if you fell for the trap."
+      "cta": "Drop A, B, or C — check pinned comment for the trap",
+      "narration": "Quick interview check! Your downstream database cannot tolerate any traffic spikes at all. Which limiter do you pick? Drop A, B, or C — and check the pinned comment to see if you fell for the trap."
     }
   ]
 }

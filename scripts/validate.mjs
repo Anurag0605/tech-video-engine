@@ -86,6 +86,8 @@ export const VALID_SCENE_TYPES = new Set([
   "timeline",
   "metric-spotlight",
   "deep-dive-cards",
+  "queue-flow",
+  "annotated-chart",
   "interview-hook",
   "outro",
 ]);
@@ -283,6 +285,24 @@ export function validateScript(script) {
             }
             if (scene.narration) {
               checkSequentialCues(prefix, scene.narration, scene.items, "card", errors, warnings);
+            }
+          }
+          break;
+        }
+        case "queue-flow": {
+          if (!scene.title || !scene.incomingLabel || !scene.bucketLabel || !scene.outflowLabel) {
+            errors.push(`${prefix}: queue-flow requires title, incomingLabel, bucketLabel, outflowLabel`);
+          }
+          break;
+        }
+        case "annotated-chart": {
+          if (!scene.title || !Array.isArray(scene.series) || scene.series.length === 0) {
+            errors.push(`${prefix}: annotated-chart requires title and non-empty series[]`);
+          } else {
+            for (const s of scene.series) {
+              if (!Array.isArray(s.points) || s.points.length < 4) {
+                errors.push(`${prefix}: series "${s.label}" requires at least 4 data points`);
+              }
             }
           }
           break;

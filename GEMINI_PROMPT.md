@@ -30,8 +30,8 @@ PRODUCTION WORKFLOW (EXECUTE INTERNALLY BEFORE OUTPUTTING JSON)
 2. PICK A UNIQUE STORY BLUEPRINT (NEVER REPEAT THE SAME SEQUENCE EVERY VIDEO):
    Choose the blueprint that best fits the topic instead of always using the same order:
    - Blueprint A (Failure Autopsy):     hook -> metric-spotlight -> architecture -> code -> interview-hook
-   - Blueprint B (Request Trace):       hook -> timeline -> compare -> code -> interview-hook
-   - Blueprint C (Architecture Deep):   hook -> architecture -> deep-dive-cards -> compare -> interview-hook
+   - Blueprint B (Request Trace):       hook -> timeline -> annotated-chart -> code -> interview-hook
+   - Blueprint C (Queue & Backpressure):hook -> architecture -> queue-flow -> annotated-chart -> code -> interview-hook
    - Blueprint D (Myth vs Reality):     hook -> compare -> timeline -> metric-spotlight -> interview-hook
    - Blueprint E (Full Systems Arc):    hook -> architecture -> timeline -> compare -> code -> interview-hook
 
@@ -52,8 +52,8 @@ PRODUCTION WORKFLOW (EXECUTE INTERNALLY BEFORE OUTPUTTING JSON)
    - In `"social.pinnedComment"`: Write the ready-to-paste first pinned comment revealing the right answer, why the trap option fools people, and the exact interview takeaway.
 
 5. TECHNICAL PRONUNCIATIONS:
-   - Always write real technical spellings in `narration` (e.g. `NGINX`, `kubectl`, `gRPC`, `least_conn`, `p99`, `502`) so burned-in captions stay authentic.
-   - If the topic uses an uncommon tool/acronym, add optional `"pronunciations": { "ToolName": "phonetic words" }` so TTS pronounces it accurately while captions keep the real spelling.
+   - Always write real technical spellings in `narration` (e.g. `NGINX`, `Redis`, `API`, `kubectl`, `gRPC`, `least_conn`, `p99`, `502`) so burned-in captions stay authentic.
+   - Leave `"pronunciations": {}` empty for standard tech terms (the engine already knows 100+ terms including Redis, NGINX, API, SQL, PostgreSQL, Kubernetes, etc.). Only add genuinely obscure tools, and NEVER use hyphens (use plain words like `"Click House"`).
 
 5. LAYOUT & CAPTION SAFETY RULES:
    - Architecture nodes: x in [18..82], y in [16..70], keep nodes >= 22 units apart so boxes never overlap.
@@ -164,6 +164,35 @@ Output ONLY a single valid JSON object (no markdown fences, no commentary) match
       "highlightLines": [1],
       "captionNote": "Key takeaway note",
       "narration": "Spoken code explanation."
+    },
+    {
+      "type": "queue-flow",
+      "title": "Token Bucket Under Load",
+      "subtitle": "How burst capacity & overflow work",
+      "incomingLabel": "Incoming Burst",
+      "incomingRate": "10k req/s",
+      "bucketLabel": "Token Bucket",
+      "bucketCapacity": 8,
+      "fillRatio": 0.9,
+      "outflowLabel": "Protected Backend",
+      "outflowRate": "2k req/s",
+      "droppedLabel": "OVERFLOW · 429",
+      "droppedCount": "12.4% dropped",
+      "callout": "Excess traffic is rejected immediately before hitting DB",
+      "narration": "Spoken explanation of how the queue fills and rejects excess load."
+    },
+    {
+      "type": "annotated-chart",
+      "kicker": "Throughput Profile",
+      "title": "Token Bucket vs Leaky Bucket",
+      "yAxisLabel": "Req / sec",
+      "xAxisLabel": "Time",
+      "series": [
+        { "label": "Token Bucket", "tone": "fast", "points": [25, 30, 88, 94, 52, 34, 30], "annotation": "Allows bursts", "annotationIndex": 3 },
+        { "label": "Leaky Bucket", "tone": "accent", "points": [25, 30, 45, 45, 45, 45, 45], "annotation": "Strict ceiling", "annotationIndex": 5 }
+      ],
+      "takeawayBadge": { "label": "Rule of Thumb", "value": "Token = APIs · Leaky = DBs", "tone": "fast" },
+      "narration": "Spoken comparison of the two curves."
     },
     {
       "type": "interview-hook",

@@ -332,8 +332,78 @@ function tryMacSayFallback(spokenText, displayText, outAbsPath, relPublicPath) {
 }
 
 /**
- * Synthesize a single scene with pronunciation normalization, exponential backoff retries,
- * voice failover, offline macOS failsafe, and strict post-synthesis audio verification.
+ * Optional plug-in cloud TTS providers (enabled only if user sets TTS_PROVIDER + API key).
+ * Default remains 100% free Microsoft Edge Neural TTS.
+ */
+async function tryElevenLabsTTS(spokenText, displayText, outAbsPath) {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) throw new Error("Missing ELEVENLABS_API_KEY");
+  const voiceId = process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB"; // Adam
+  const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    method: "POST",
+    headers: {
+      "xi-api-key": apiKey,
+      "Content-Type": "application/json",
+      Accept: "audio/mpeg",
+    },
+    body: JSON.stringify({
+      text: spokenText,
+      model_id: modelId,
+      voice_settings: { stability: 0.42, similarity_boost: 0.78 },
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`ElevenLabs HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  fs.writeFileSync(outAbsPath, buf);
+  const probe = probeMediaInfo(outAbsPath);
+  const durationSec = probe.ok && probe.durationSec > 0.5 ? probe.durationSec : buf.length / 16000;
+  return {
+    provider: `elevenlabs (${modelId})`,
+    durationSec,
+    words: sanitizeWordTimings(estimateWordTimings(displayText, 0, durationSec)),
+  };
+}
+
+async function tryOpenAITTS(spokenText, displayText, outAbsPath, sceneType) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("Missing OPENAI_API_KEY");
+  const voice = process.env.OPENAI_TTS_VOICE || "ash";
+  const toneHint =
+    sceneType === "hook" || sceneType === "interview-hook"
+      ? "Speak like a sharp, energetic senior engineer delivering a surprising hook."
+      : "Speak clearly, conversationally, and briskly like a top tech YouTuber.";
+  const res = await fetch("https://api.openai.com/v1/audio/speech", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini-tts",
+      voice,
+      input: spokenText,
+      instructions: toneHint,
+      response_format: "mp3",
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`OpenAI TTS HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  fs.writeFileSync(outAbsPath, buf);
+  const probe = probeMediaInfo(outAbsPath);
+  const durationSec = probe.ok && probe.durationSec > 0.5 ? probe.durationSec : buf.length / 16000;
+  return {
+    provider: `openai (${voice})`,
+    durationSec,
+    words: sanitizeWordTimings(estimateWordTimings(displayText, 0, durationSec)),
+  };
+}
+
+/**
+ * Synthesize a single scene with pronunciation normalization, optional paid TTS provider,
+ * exponential backoff retries, voice failover, offline macOS failsafe, and strict verification.
  */
 async function synthesizeSceneReliable(
   displayText,
@@ -341,9 +411,28 @@ async function synthesizeSceneReliable(
   primaryVoice,
   outAbsPath,
   relPublicPath,
-  prosody
+  prosody,
+  sceneType = "default"
 ) {
   const { spokenText, replacements } = prepareSpeechText(displayText, customPronunciations);
+  const provider = (process.env.TTS_PROVIDER || "edge").toLowerCase();
+
+  if (provider === "elevenlabs" && process.env.ELEVENLABS_API_KEY) {
+    try {
+      const res = await tryElevenLabsTTS(spokenText, displayText, outAbsPath);
+      return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
+    } catch (err) {
+      process.stdout.write(`[elevenlabs fallback: ${err.message.slice(0, 40)}] `);
+    }
+  } else if (provider === "openai" && process.env.OPENAI_API_KEY) {
+    try {
+      const res = await tryOpenAITTS(spokenText, displayText, outAbsPath, sceneType);
+      return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
+    } catch (err) {
+      process.stdout.write(`[openai fallback: ${err.message.slice(0, 40)}] `);
+    }
+  }
+
   const secondaryVoice =
     FALLBACK_VOICES.find((v) => v !== primaryVoice) || "en-US-AndrewNeural";
   const tertiaryVoice =
