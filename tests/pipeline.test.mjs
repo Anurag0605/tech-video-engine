@@ -353,6 +353,25 @@ test("findUnmappedAcronyms flags unknown acronyms and ignores known ones", () =>
   assert.deepEqual(unknown, ["ZSTD"]);
 });
 
+test("prepareSpeechText emits native Kokoro IPA, ElevenLabs IPA, homograph senses, and protects paths", () => {
+  const kokoro = prepareSpeechText(
+    "Put Redis in front of PostgreSQL, {{record|verb}} logs in /etc/nginx.",
+    {},
+    { engine: "kokoro" }
+  );
+  assert.equal(
+    kokoro.spokenText,
+    "Put [Redis](/ˈɹɛdɪs/) in front of [PostgreSQL](/ˈpOstɡɹɛs ˌkju ˈɛl/), [record](/ɹɪˈkɔɹd/) logs in /etc/nginx."
+  );
+  assert.equal(
+    kokoro.displayText,
+    "Put Redis in front of PostgreSQL, record logs in /etc/nginx."
+  );
+
+  const el = prepareSpeechText("Redis and {{record|noun}}.", {}, { engine: "elevenlabs" });
+  assert.equal(el.spokenText, "/ˈrɛdɪs/ and /ˈrɛkərd/.");
+});
+
 test("all topic JSON files in topics/ pass validation cleanly", () => {
   const files = fs.readdirSync(TOPICS_DIR).filter((f) => f.endsWith(".json"));
   assert.ok(files.length > 0, "expected at least one topic JSON");

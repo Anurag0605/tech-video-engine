@@ -1,0 +1,116 @@
+id,word,expected_ipa,context,source,procedure,pass_criteria
+T001,Redis,ˈrɛdɪs,Put Redis in front of the database.,https://selfh.st/post/software-mispronounce/,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T002,nginx,ˌɛndʒɪnˈɛks,nginx proxies the request.,https://selfh.st/post/software-mispronounce/,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T003,kubectl,ˈkjub kənˌtroʊl,Run kubectl get pods.,https://selfh.st/post/software-mispronounce/,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T004,Kubernetes,ˌkubərˈnɛtiz,Kubernetes restarts the pod.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T005,PostgreSQL,ˈpoʊstɡrɛs ˌkju ˈɛl,PostgreSQL stores the row.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T006,MySQL,ˌmaɪ ˌɛs ˌkju ˈɛl,MySQL replicates writes.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T007,SQL,ˈsikwəl,Write a SQL query.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T008,NoSQL,ˌnoʊ ˈsikwəl,A NoSQL store scales out.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T009,SQLite,ˌɛs ˌkju ˈlaɪt,SQLite is a single file.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T010,MongoDB,ˈmɑŋɡoʊ ˌdi ˈbi,MongoDB stores documents.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T011,Cassandra,kəˈsændrə,Cassandra partitions data.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T012,DynamoDB,ˈdaɪnəmoʊ ˌdi ˈbi,DynamoDB has a partition key.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T013,Elasticsearch,ɪˈlæstɪk ˌsɝtʃ,Elasticsearch builds an index.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T014,ACID,ˈæsɪd,The database is ACID compliant.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T015,OLTP,ˌoʊ ˌɛl ˌti ˈpi,This is an OLTP workload.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T016,sharding,ˈʃɑrdɪŋ,Sharding splits the table.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T017,idempotent,ˌaɪdɛmˈpoʊtənt,Make the retry idempotent.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T018,mutex,ˈmjuˌtɛks,Lock the mutex first.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T019,daemon,ˈdimən,The daemon runs in the background.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T020,char,ˈtʃɑr,A char is one byte.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T021,tuple,ˈtupəl,The function returns a tuple.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T022,regex,ˈrɛdʒˌɛks,The regex matches digits.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T023,GUI,ˈɡui,The GUI froze.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T024,CLI,ˌsi ˌɛl ˈaɪ,Use the CLI.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T025,API,ˌeɪ ˌpi ˈaɪ,The API returns data.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T026,SDK,ˌɛs ˌdi ˈkeɪ,Install the SDK.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T027,IDE,ˌaɪ ˌdi ˈi,Open your IDE.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T028,JSON,ˈdʒeɪsən,Parse the JSON body.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T029,YAML,ˈjæməl,Edit the YAML file.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T030,TOML,ˈtɑməl,The config is TOML.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T031,XML,ˌɛks ˌɛm ˈɛl,The feed is XML.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T032,OAuth,ˈoʊˌɔθ,Sign in with OAuth.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T033,JWT,ˌdʒeɪ ˌdʌbəlju ˈti,The JWT expired.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T034,TypeScript,ˈtaɪpˌskrɪpt,TypeScript checks types.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T035,Django,ˈdʒæŋɡoʊ,Django renders the page.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T036,PyPI,ˌpaɪ ˌpi ˈaɪ,Publish it to PyPI.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T037,NumPy,ˈnʌmˌpaɪ,NumPy multiplies arrays.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T038,SciPy,ˈsaɪˌpaɪ,SciPy solves it.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T039,Vue,ˈvju,Vue updates the DOM.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T040,Vite,ˈvit,Vite starts instantly.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T041,Deno,ˈdinoʊ,Deno runs TypeScript.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T042,GraphQL,ˈɡræf ˌkju ˈɛl,GraphQL fetches exact fields.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T043,gRPC,ˌdʒi ˌɑr ˌpi ˈsi,Services talk over gRPC.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T044,HTTP,ˌeɪtʃ ˌti ˌti ˈpi,HTTP is stateless.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T045,HTTPS,ˌeɪtʃ ˌti ˌti ˌpi ˈɛs,Always use HTTPS.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T046,TCP,ˌti ˌsi ˈpi,TCP guarantees order.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T047,UDP,ˌju ˌdi ˈpi,UDP drops packets.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T048,DNS,ˌdi ˌɛn ˈɛs,DNS resolves the name.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T049,QUIC,ˈkwɪk,QUIC runs over UDP.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T050,CIDR,ˈsaɪdər,Set the CIDR block.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T051,NAT,ˈnæt,NAT rewrites addresses.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T052,Wi-Fi,ˈwaɪˌfaɪ,The Wi-Fi dropped.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T053,IPv6,ˌaɪ ˌpi ˌvi ˈsɪks,Enable IPv6.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T054,WebSocket,ˈwɛbˌsɑkɪt,Open a WebSocket.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T055,latency,ˈleɪtənsi,Latency doubled.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T056,CDN,ˌsi ˌdi ˈɛn,The CDN caches images.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T057,AWS,ˌeɪ ˌdʌbəlju ˈɛs,Deploy to AWS.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T058,Azure,ˈæʒər,Azure hosts the app.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T059,EC2,ˌi ˌsi ˈtu,Start an EC2 instance.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T060,S3,ˌɛs ˈθri,Upload it to S3.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T061,IAM,ˌaɪ ˌeɪ ˈɛm,Check the IAM policy.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T062,SaaS,ˈsæs,It is a SaaS product.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T063,Terraform,ˈtɛrəˌfɔrm,Terraform plans changes.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T064,Ansible,ˈænsəbəl,Ansible configures servers.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T065,Grafana,ɡrəˈfɑnə,Grafana shows the graph.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T066,Prometheus,prəˈmiθiəs,Prometheus scrapes metrics.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T067,Istio,ˈɪstioʊ,Istio secures the mesh.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T068,etcd,ˌɛtsiˈdi,etcd stores cluster state.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T069,Helm,ˈhɛlm,Helm installs the chart.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T070,CI/CD,ˌsi ˌaɪ ˌsi ˈdi,The CI/CD pipeline failed.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T071,DevOps,ˈdɛvˌɑps,DevOps owns deploys.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T072,Kafka,ˈkɑfkə,Kafka keeps the log.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T073,RabbitMQ,ˈræbɪt ˌɛm ˈkju,RabbitMQ queues jobs.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T074,Linux,ˈlɪnəks,Linux schedules threads.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T075,sudo,ˈsuˌdu,Run it with sudo.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T076,chmod,ˈtʃeɪndʒ ˌmoʊd,Use chmod on the script.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T077,Ubuntu,ʊˈbʊntu,Ubuntu ships updates.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T078,LLM,ˌɛl ˌɛl ˈɛm,The LLM answers.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T079,GPT,ˌdʒi ˌpi ˈti,GPT generates text.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T080,RAG,ˈræɡ,RAG retrieves documents.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T081,LoRA,ˈlɔrə,Train a LoRA adapter.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T082,GAN,ˈɡæn,A GAN has two networks.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T083,CUDA,ˈkudə,CUDA runs on the GPU.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T084,PyTorch,ˈpaɪˌtɔrtʃ,PyTorch builds the graph.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T085,LLaMA,ˈlɑmə,LLaMA is an open model.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T086,Qwen,ˈtʃwɛn,Qwen handles code.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T087,Anthropic,ænˈθrɑpɪk,Anthropic makes Claude.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T088,softmax,ˈsɔftˌmæks,Apply softmax.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T089,ReLU,ˈrɛlu,ReLU zeroes negatives.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T090,XSS,ˌɛks ˌɛs ˈɛs,XSS injects scripts.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T091,CSRF,ˌsi ˌɛs ˌɑr ˈɛf,Add a CSRF token.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T092,DDoS,ˈdiˌdɑs,A DDoS flooded us.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T093,SIEM,ˈsim,The SIEM raised an alert.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T094,CVE,ˌsi ˌvi ˈi,Patch that CVE.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T095,SSH,ˌɛs ˌɛs ˈeɪtʃ,Connect over SSH.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T096,TLS,ˌti ˌɛl ˈɛs,TLS encrypts traffic.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T097,GPU,ˌdʒi ˌpi ˈju,The GPU is busy.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T098,NVMe,ˌɛn ˌvi ˌɛm ˈi,NVMe is fast storage.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T099,SRAM,ˈɛsˌræm,The cache uses SRAM.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T100,FPGA,ˌɛf ˌpi ˌdʒi ˈeɪ,Program the FPGA.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T101,RISC-V,ˌrɪsk ˈfaɪv,The chip uses RISC-V.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T102,ASIC,ˈeɪsɪk,An ASIC does one job.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T103,GHz,ˈɡɪɡəˌhɝts,It runs at 3 GHz.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T104,Euler,ˈɔɪlər,Euler's formula links them.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T105,Dijkstra,ˈdaɪkstrə,Dijkstra finds shortest paths.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T106,Fourier,ˈfʊriˌeɪ,Take the Fourier transform.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T107,Bayesian,ˈbeɪziən,Use a Bayesian update.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T108,Poisson,pwɑˈsɑn,Arrivals are Poisson.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+T109,asymptotic,ˌæsɪmpˈtɑtɪk,Look at asymptotic cost.,draft,Synthesize context sentence; run verify.py on the word; listen once,Correct phonemes and stress; native reviewer approves
+U001,Zyntrix,(unknown),Deploy Zyntrix today.,none,run prepare(),"flagged, build blocked"
+U002,vLLM,(unknown),Serve it with vLLM.,none,run prepare(),"flagged, build blocked"
+C001,record,verb,Please {{record|verb}} it.,draft,run prepare(),verb IPA applied
+C002,record,noun,One {{record|noun}} changed.,draft,run prepare(),noun IPA applied
+C003,live,adjective,The {{live|adj}} server.,draft,run prepare(),adjective IPA applied
+C004,read,past,I {{read|past}} it.,draft,run prepare(),past IPA applied

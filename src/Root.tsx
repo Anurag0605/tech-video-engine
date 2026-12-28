@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import sampleTopic from "../topics/load-balancer.json";
 import { RenderedVideoProps, resolveVisualPreset, VideoScript } from "./types";
+import { RedisWorldComposition } from "./RedisWorldComposition";
 import { VideoComposition } from "./VideoComposition";
 
 const FPS = 30;
@@ -23,20 +24,31 @@ const defaultProps: RenderedVideoProps = {
 
 export const RemotionRoot: React.FC = () => {
   return (
-    <Composition
-      id="TechShort"
-      component={VideoComposition as unknown as React.FC<Record<string, unknown>>}
-      durationInFrames={defaultProps.totalDurationInFrames}
-      fps={FPS}
-      width={1080}
-      height={1920}
-      defaultProps={defaultProps as unknown as Record<string, unknown>}
-      calculateMetadata={({ props }) => {
-        const typed = props as unknown as RenderedVideoProps;
-        return {
-          durationInFrames: Math.max(30, typed.totalDurationInFrames || 900),
-        };
-      }}
-    />
+    <>
+      <Composition
+        id="TechShort"
+        component={VideoComposition as unknown as React.FC<Record<string, unknown>>}
+        durationInFrames={defaultProps.totalDurationInFrames}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        defaultProps={defaultProps as unknown as Record<string, unknown>}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as RenderedVideoProps;
+          return {
+            durationInFrames: Math.max(30, typed.totalDurationInFrames || 900),
+          };
+        }}
+      />
+      <Composition
+        id="RedisWorld"
+        component={RedisWorldComposition as unknown as React.FC<Record<string, unknown>>}
+        durationInFrames={1740}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        defaultProps={{ words: [], sceneTimings: [], sfxFiles: {} }}
+      />
+    </>
   );
 };

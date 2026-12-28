@@ -6,6 +6,7 @@
     "studio": "remotion studio",
     "generate": "node scripts/generate.mjs",
     "validate": "node scripts/validate.mjs",
+    "pronounce:approve": "node scripts/pronunciation.mjs approve",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "render:redis": "node scripts/generate.mjs topics/redis.json",

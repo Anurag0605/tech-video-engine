@@ -472,7 +472,7 @@ async function tryOpenAITTS(spokenText, displayText, outAbsPath, sceneType) {
  * exponential backoff retries, voice failover, offline macOS failsafe, and strict verification.
  */
 async function synthesizeSceneReliable(
-  displayText,
+  rawDisplayText,
   customPronunciations,
   primaryVoice,
   outAbsPath,
@@ -480,18 +480,18 @@ async function synthesizeSceneReliable(
   prosody,
   sceneType = "default"
 ) {
-  const { spokenText, replacements } = prepareSpeechText(displayText, customPronunciations);
   const provider = (process.env.TTS_PROVIDER || "auto").toLowerCase();
 
-  // Tier 1: ElevenLabs (if ELEVENLABS_API_KEY is configured and not bypassed)
+  // Tier 1: ElevenLabs (exact IPA via /ipa/ from master lexicon)
   if (
     (provider === "auto" || provider === "elevenlabs") &&
     process.env.ELEVENLABS_API_KEY
   ) {
     try {
-      const res = await tryElevenLabsTTS(spokenText, displayText, outAbsPath);
+      const prep = prepareSpeechText(rawDisplayText, customPronunciations, { engine: "elevenlabs" });
+      const res = await tryElevenLabsTTS(prep.spokenText, prep.displayText, outAbsPath);
       return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
-    } catch (err) {
+    } catch {
       process.stdout.write(`[elevenlabs->fallback] `);
     }
   }
@@ -499,24 +499,31 @@ async function synthesizeSceneReliable(
   // Optional OpenAI TTS if explicitly chosen
   if (provider === "openai" && process.env.OPENAI_API_KEY) {
     try {
-      const res = await tryOpenAITTS(spokenText, displayText, outAbsPath, sceneType);
+      const prep = prepareSpeechText(rawDisplayText, customPronunciations, { engine: "respell" });
+      const res = await tryOpenAITTS(prep.spokenText, prep.displayText, outAbsPath, sceneType);
       return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
-    } catch (err) {
+    } catch {
       process.stdout.write(`[openai->fallback] `);
     }
   }
 
-  // Tier 2: Unlimited free hyper-realistic Kokoro-82M (ONNX CPU)
+  // Tier 2: Unlimited free hyper-realistic Kokoro-82M (exact inline IPA via [word](/phonemes/)!)
   if (provider === "auto" || provider === "kokoro" || provider === "elevenlabs") {
     try {
-      const res = await tryKokoroTTS(spokenText, displayText, outAbsPath, sceneType);
+      const prep = prepareSpeechText(rawDisplayText, customPronunciations, { engine: "kokoro" });
+      const res = await tryKokoroTTS(prep.spokenText, prep.displayText, outAbsPath, sceneType);
       return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
-    } catch (err) {
+    } catch {
       process.stdout.write(`[kokoro->edge] `);
     }
   }
 
-  // Tier 3: Microsoft Edge Neural TTS (5 attempts across 3 voices) -> Offline macOS say
+  // Tier 3: Microsoft Edge Neural TTS (respelling + WordBoundary restoration) -> Offline macOS say
+  const { spokenText, displayText, replacements } = prepareSpeechText(
+    rawDisplayText,
+    customPronunciations,
+    { engine: "respell" }
+  );
   const secondaryVoice =
     FALLBACK_VOICES.find((v) => v !== primaryVoice) || "en-US-AndrewNeural";
   const tertiaryVoice =

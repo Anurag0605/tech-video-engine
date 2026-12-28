@@ -1,257 +1,136 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 /**
- * Comprehensive Technical Pronunciation Lexicon + Caption Token Restoration.
+ * Master IPA Pronunciation Engine + Engine Adapters (Kokoro IPA, ElevenLabs IPA,
+ * Edge/Respell) + Permanent Overrides Memory + Caption Token Restoration.
  *
- * Guarantees crisp, natural pronunciation for:
- *  1. 100+ curated software engineering, cloud, networking, DB, AI, and DSA terms
- *  2. Plural acronyms (APIs -> "A P Eyes", CPUs -> "C P Use", URLs -> "U R Els",
- *     JWTs -> "J W Tees", LLMs -> "L L Ems", CRDTs -> "C R D Tees", etc.)
- *  3. Any snake_case config/code identifier (least_conn -> "least connections",
- *     max_fails -> "max fails", keepalive_timeout -> "keepalive timeout")
- *  4. Per-topic custom overrides via script.pronunciations
- *
- * Simultaneously restores the authentic technical spelling in burned-in captions
- * and .srt subtitles with exact combined audio timestamps.
+ * Single source of truth:
+ *  - pronunciation/lexicon.json   (124+ curated engineering terms with IPA + respelling)
+ *  - pronunciation/senses.json    (homographs: {{record|verb}}, {{live|adj}}, {{read|past}})
+ *  - pronunciation/overrides.json (permanent human-approved corrections, committed to git)
  */
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const PRON_DIR = path.join(ROOT, "pronunciation");
+const LEXICON_PATH = path.join(PRON_DIR, "lexicon.json");
+const SENSES_PATH = path.join(PRON_DIR, "senses.json");
+const OVERRIDES_PATH = path.join(PRON_DIR, "overrides.json");
+
+const SENSE_RE = /\{\{([^|{}]+)\|([^{}]+)\}\}/g;
+const PROTECT_RE = /https?:\/\/\S+|(?<!\w)\/[\w./-]+/g;
 
 const LETTER_PLURAL_MAP = {
-  A: "Ays",
-  B: "Bees",
-  C: "Sees",
-  D: "Dees",
-  E: "Ees",
-  F: "Efs",
-  G: "Jees",
-  H: "Aitches",
-  I: "Eyes",
-  J: "Jays",
-  K: "Kays",
-  L: "Els",
-  M: "Ems",
-  N: "Ens",
-  O: "Ohs",
-  P: "Pees",
-  Q: "Cues",
-  R: "Ars",
-  S: "Esses",
-  T: "Tees",
-  U: "Use",
-  V: "Vees",
-  W: "Double Use",
-  X: "Exes",
-  Y: "Whys",
-  Z: "Zees",
+  A: "Ays", B: "Bees", C: "Sees", D: "Dees", E: "Ees", F: "Efs", G: "Jees",
+  H: "Aitches", I: "Eyes", J: "Jays", K: "Kays", L: "Els", M: "Ems", N: "Ens",
+  O: "Ohs", P: "Pees", Q: "Cues", R: "Ars", S: "Esses", T: "Tees", U: "Use",
+  V: "Vees", W: "Double Use", X: "Exes", Y: "Whys", Z: "Zees",
 };
 
-/**
- * Expand any 2–5 letter ALL-CAPS plural acronym (e.g. "APIs", "CPUs", "CRDTs")
- * into unambiguous phonetic words that Edge TTS never mispronounces.
- */
 export function spellPluralAcronym(acronym) {
-  const base = acronym.slice(0, -1); // strip trailing 's'
+  const base = acronym.slice(0, -1);
   const letters = base.split("");
   const last = letters.pop();
-  const pluralLast = LETTER_PLURAL_MAP[last] || `${last}s`;
-  return [...letters, pluralLast].join(" ");
+  return [...letters, LETTER_PLURAL_MAP[last] || `${last}s`].join(" ");
 }
 
 /**
- * Case-sensitive technical terms (acronyms, short codes, Big-O notation)
- * so ordinary English words like "rest", "cap", "base", "is", "us" are never altered.
+ * Convert standard IPA to Kokoro-82M's inline phoneme alphabet.
+ * Matches pronunciation_kit's verified kokoro() mapping.
  */
-export const CASE_SENSITIVE_PRONUNCIATIONS = {
-  // Core Web, Networking & Cloud Acronyms
-  API: "Ay Pee Eye",
-  APIs: "Ay Pee Eyes",
-  SDK: "Ess Dee Kay",
-  SDKs: "Ess Dee Kays",
-  CLI: "See Ell Eye",
-  CLIs: "See Ell Eyes",
-  URI: "You Are Eye",
-  URIs: "You Are Eyes",
-  URL: "You Are Ell",
-  URLs: "You Are Ells",
-  TCP: "Tee See Pee",
-  UDP: "You Dee Pee",
-  TLS: "Tee Ell Ess",
-  mTLS: "mutual Tee Ell Ess",
-  SSL: "Ess Ess Ell",
-  HTTP: "H T T P",
-  HTTPS: "H T T P S",
-  DNS: "Dee En Ess",
-  CDN: "See Dee En",
-  CDNs: "See Dee Ens",
-  BGP: "B G P",
-  VPC: "V P C",
-  VPCs: "V P Sees",
-  ALB: "A L B",
-  ALBs: "A L Bees",
-  NLB: "N L B",
-  NLBs: "N L Bees",
-  IP: "I P",
-  IPs: "I Pees",
-  L4: "Layer 4",
-  L7: "Layer 7",
-  SSE: "S S E",
-  QUIC: "quick",
-
-  // Hardware, OS & Metrics
-  CPU: "C P U",
-  CPUs: "C P Use",
-  GPU: "G P U",
-  GPUs: "G P Use",
-  TPU: "T P U",
-  TPUs: "T P Use",
-  SSD: "S S D",
-  SSDs: "S S Dees",
-  HDD: "H D D",
-  HDDs: "H D Dees",
-  VM: "V M",
-  VMs: "V Ems",
-  OS: "O S",
-  IO: "I O",
-  "I/O": "I O",
-  TTL: "Tee Tee Ell",
-  TTLs: "Tee Tee Ells",
-  QPS: "Q P S",
-  RPS: "R P S",
-  SLA: "S L A",
-  SLAs: "S L Ays",
-  SLO: "S L O",
-  SLOs: "S L Ohs",
-  p99: "P ninety nine",
-  p95: "P ninety five",
-  p90: "P ninety",
-  p50: "P fifty",
-
-  // Databases & Distributed Systems
-  SQL: "sequel",
-  WAL: "write ahead log",
-  MVCC: "M V C C",
-  LSM: "L S M",
-  ORM: "O R M",
-  ORMs: "O R Ems",
-  CQRS: "C Q R S",
-  "2PC": "two phase commit",
-  "3PC": "three phase commit",
-  CRDT: "C R D T",
-  CRDTs: "C R D Tees",
-
-  // Security & Auth
-  JWT: "J W T",
-  JWTs: "J W Tees",
-  OIDC: "O I D C",
-  SSO: "S S O",
-  RBAC: "R back",
-  ABAC: "A back",
-  UUID: "U U I D",
-  UUIDs: "U U I Dees",
-  GUID: "goo id",
-  GUIDs: "goo ids",
-  CORS: "cores",
-  CSRF: "C surf",
-  XSS: "X S S",
-  IAM: "I A M",
-  KMS: "K M S",
-
-  // Cloud Providers & Services
-  AWS: "A W S",
-  GCP: "G C P",
-  EC2: "E C 2",
-  S3: "S 3",
-  RDS: "R D S",
-  SQS: "S Q S",
-  SNS: "S N S",
-  EKS: "E K S",
-  ECS: "E C S",
-  GKE: "G K E",
-  AKS: "A K S",
-  K8s: "Kubernetes",
-  "CI/CD": "C I C D",
-
-  // AI & Data
-  LLM: "L L M",
-  LLMs: "L L Ems",
-  RAG: "rag",
-  MCP: "M C P",
-  NLP: "N L P",
-
-  // Big-O Complexity
-  "O(1)": "Big O of 1",
-  "O(n)": "Big O of N",
-  "O(N)": "Big O of N",
-  "O(log n)": "Big O of log N",
-  "O(log N)": "Big O of log N",
-  "O(n log n)": "Big O of N log N",
-  "O(N log N)": "Big O of N log N",
-  "O(n^2)": "Big O of N squared",
-  "O(N^2)": "Big O of N squared",
-};
+export function toKokoroPhonemes(ipa) {
+  let out = String(ipa || "");
+  for (const [a, b] of [
+    ["eɪ", "A"],
+    ["aɪ", "I"],
+    ["oʊ", "O"],
+    ["aʊ", "W"],
+    ["ɔɪ", "Y"],
+    ["tʃ", "ʧ"],
+    ["dʒ", "ʤ"],
+    ["r", "ɹ"],
+  ]) {
+    out = out.split(a).join(b);
+  }
+  return out;
+}
 
 /**
- * Case-insensitive distinctive tech names, tools, protocols, status codes,
- * and common config directives.
+ * Load master lexicon (lexicon.json + permanent overrides.json).
+ * Overrides always take highest priority.
  */
-export const CASE_INSENSITIVE_PRONUNCIATIONS = {
-  NGINX: "Engine Ex",
-  HAProxy: "H A Proxy",
-  Traefik: "traffic",
-  gRPC: "Jee Are Pee See",
-  WebRTC: "Web Are Tee See",
-  "HTTP/2": "H T T P 2",
-  "HTTP/3": "H T T P 3",
-  IPv4: "I P v 4",
-  IPv6: "I P v 6",
-  "Pub/Sub": "pub sub",
+export function loadMasterLexicon() {
+  const map = new Map();
+  if (fs.existsSync(LEXICON_PATH)) {
+    const entries = JSON.parse(fs.readFileSync(LEXICON_PATH, "utf8"));
+    for (const e of entries) {
+      if (e?.term) map.set(e.term, e);
+    }
+  }
+  if (fs.existsSync(OVERRIDES_PATH)) {
+    const overrides = JSON.parse(fs.readFileSync(OVERRIDES_PATH, "utf8"));
+    for (const [k, v] of Object.entries(overrides)) {
+      if (v?.term || k) map.set(v.term || k, { ...v, term: v.term || k });
+    }
+  }
+  // Ensure lowercase terms also match Capitalized form (e.g. "nginx" / "Nginx", "sharding" / "Sharding")
+  for (const [term, entry] of Array.from(map.entries())) {
+    if (term === term.toLowerCase()) {
+      const cap = term.charAt(0).toUpperCase() + term.slice(1);
+      if (!map.has(cap)) map.set(cap, { ...entry, term: cap });
+    }
+    if (term === "nginx" && !map.has("NGINX")) {
+      map.set("NGINX", { ...entry, term: "NGINX" });
+    }
+  }
+  return map;
+}
 
-  // Databases & Queues
+export function loadSenses() {
+  if (!fs.existsSync(SENSES_PATH)) return {};
+  return JSON.parse(fs.readFileSync(SENSES_PATH, "utf8"));
+}
+
+/**
+ * Permanently save a human-approved pronunciation correction to pronunciation/overrides.json.
+ */
+export function approvePronunciation(term, ipa, say, source = "user correction") {
+  fs.mkdirSync(PRON_DIR, { recursive: true });
+  const data = fs.existsSync(OVERRIDES_PATH)
+    ? JSON.parse(fs.readFileSync(OVERRIDES_PATH, "utf8"))
+    : {};
+  data[term] = {
+    term,
+    ipa,
+    say,
+    source,
+    status: "approved",
+    locale: "en-US",
+    reviewed: new Date().toISOString().slice(0, 10),
+  };
+  fs.writeFileSync(OVERRIDES_PATH, JSON.stringify(data, null, 2) + "\n", "utf8");
+  return data[term];
+}
+
+// Supplemental respellings for Edge/respell mode (status codes, units, config keys, clean non-hyphenated respellings)
+const EDGE_CLEAN_RESPELLINGS = {
   Redis: "Reddiss",
-  NoSQL: "No Sequel",
   PostgreSQL: "Post Gress Cue Ell",
-  MySQL: "My Sequel",
-  SQLite: "Sequel Lite",
   GraphQL: "Graph Cue Ell",
-  etcd: "et see dee",
-  RabbitMQ: "Rabbit M Q",
-  DynamoDB: "Dynamo D B",
-  MongoDB: "Mongo D B",
-  RocksDB: "Rocks D B",
-  InfluxDB: "Influx D B",
-  CockroachDB: "Cockroach D B",
-  MariaDB: "Maria D B",
-  DuckDB: "Duck D B",
-  ClickHouse: "Click House",
-
-  // DevOps, Languages & Frameworks
-  kubectl: "kube control",
-  OAuth: "Oh Auth",
-  WASM: "wah zum",
-  YAML: "yammel",
-  JSON: "Jason",
-  RegEx: "redge ex",
-  DDoS: "D doss",
-  DevOps: "Dev Ops",
-  MLOps: "M L Ops",
-  GitOps: "Git Ops",
-  FastAPI: "Fast A P I",
-  NumPy: "Num Pie",
-  PyTorch: "Pie Torch",
-  SciPy: "Sigh Pie",
-  Supabase: "Soopa base",
-  Vercel: "Ver sell",
-  "Next.js": "Next J S",
-  "Node.js": "Node J S",
-  "Vue.js": "View J S",
-  "React.js": "React J S",
-  "Express.js": "Express J S",
-
-  // Unit & throughput abbreviations
-  ms: "milliseconds",
-  "µs": "microseconds",
-  "req/s": "requests per second",
-  "MB/s": "megabytes per second",
-  "GB/s": "gigabytes per second",
-
-  // HTTP Status Codes
+  NGINX: "Engine Ex",
+  nginx: "Engine Ex",
+  API: "Ay Pee Eye",
+  APIs: "Ay Pee Eyes",
+  CLI: "See Ell Eye",
+  CLIs: "See Ell Eyes",
+  URL: "You Are Ell",
+  URLs: "You Are Ells",
+  TTL: "Tee Tee Ell",
+  TTLs: "Tee Tee Ells",
+  TLS: "Tee Ell Ess",
+  gRPC: "Jee Are Pee See",
   "502": "five oh two",
   "503": "five oh three",
   "504": "five oh four",
@@ -259,190 +138,223 @@ export const CASE_INSENSITIVE_PRONUNCIATIONS = {
   "404": "four oh four",
   "403": "four oh three",
   "401": "four oh one",
-  "301": "three oh one",
-  "302": "three oh two",
-
-  // Multipliers
+  p99: "P ninety nine",
+  p95: "P ninety five",
+  p50: "P fifty",
   "10x": "ten times",
   "10×": "ten times",
   "100x": "one hundred times",
   "100×": "one hundred times",
   "1000x": "one thousand times",
   "1,000×": "one thousand times",
-
-  // Specific config directives where expansion is clearer than splitting
   least_conn: "least connections",
   max_fails: "max fails",
   fail_timeout: "fail timeout",
+  "O(1)": "Big O of 1",
+  "O(n)": "Big O of N",
+  "O(log n)": "Big O of log N",
+  "O(n log n)": "Big O of N log N",
+  "O(n^2)": "Big O of N squared",
+  "req/s": "requests per second",
+  "MB/s": "megabytes per second",
+  "GB/s": "gigabytes per second",
+  ms: "milliseconds",
+  "µs": "microseconds",
 };
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function appendPluralIpa(ipa) {
+  if (!ipa) return ipa;
+  const last = ipa[ipa.length - 1];
+  if ("szʃʒ".includes(last)) return `${ipa}ɪz`;
+  if ("ptkfθ".includes(last)) return `${ipa}s`;
+  return `${ipa}z`;
+}
+
+function renderForEngine(engine, displayWord, ipa, say) {
+  if (engine === "kokoro" && ipa) {
+    return `[${displayWord}](/${toKokoroPhonemes(ipa)}/)`;
+  }
+  if (engine === "elevenlabs" && ipa) {
+    return `/${ipa}/`;
+  }
+  return say || displayWord;
 }
 
 /**
- * Prepare text for TTS by replacing technical terms with natural phonetic
- * pronunciations while recording exact replacement metadata for caption restoration.
+ * Prepare display script for a specific TTS engine ("kokoro" | "elevenlabs" | "respell").
+ * - Protects URLs and file paths (/etc/nginx)
+ * - Resolves homograph sense tags {{record|verb}}
+ * - Applies master IPA lexicon + permanent overrides (longest-first, whole-word)
+ * - Expands attached units (0.4ms, 480ms), unknown plural acronyms, and snake_case keys
+ * - Returns { spokenText, displayText, replacements, unknown }
  */
-export function prepareSpeechText(narration, customPronunciations = {}) {
+export function prepareSpeechText(narration, customPronunciations = {}, opts = {}) {
+  const engine = (opts.engine || "respell").toLowerCase();
   const text = String(narration || "");
-  if (!text.trim()) return { spokenText: text, replacements: [] };
+  if (!text.trim()) {
+    return { spokenText: text, displayText: text, replacements: [], unknown: [] };
+  }
 
-  // Build ordered matchers:
-  // 1. Custom per-topic overrides (case-insensitive, highest priority)
-  // 2. Case-sensitive curated acronyms & Big-O
-  // 3. Case-insensitive curated tech tools & status codes
-  // 4. Automatic fallback for any unknown ALL-CAPS plural acronym (e.g. "RPCs", "SNIs")
-  // 5. Automatic fallback for any snake_case identifier (e.g. "read_timeout")
-  const customEntries = Object.entries(customPronunciations || {}).filter(([k, v]) => k && v);
-  const customLower = new Map(customEntries.map(([k, v]) => [k.toLowerCase(), v]));
-  const ciLower = new Map(
-    Object.entries(CASE_INSENSITIVE_PRONUNCIATIONS).map(([k, v]) => [k.toLowerCase(), v])
+  const lex = loadMasterLexicon();
+  const senses = loadSenses();
+  const displayText = text.replace(SENSE_RE, "$1");
+
+  const customLower = new Map(
+    Object.entries(customPronunciations || {})
+      .filter(([k, v]) => k && v)
+      .map(([k, v]) => [k.toLowerCase(), v])
   );
 
-  // Collect all explicit keys sorted longest-first
+  // Merge all explicit term keys (longest first, preserving original case for custom keys)
   const explicitKeys = [
-    ...customEntries.map(([k]) => k),
-    ...Object.keys(CASE_SENSITIVE_PRONUNCIATIONS),
-    ...Object.keys(CASE_INSENSITIVE_PRONUNCIATIONS),
+    ...Object.keys(customPronunciations || {}).filter((k) => k && customPronunciations[k]),
+    ...Array.from(lex.keys()),
+    ...Object.keys(EDGE_CLEAN_RESPELLINGS),
   ];
-  const uniqueExplicit = [...new Set(explicitKeys)].sort((a, b) => b.length - a.length);
+  const uniqueKeys = [...new Set(explicitKeys)].sort((a, b) => b.length - a.length);
 
-  // Single left-to-right pass so earlier replacements are never double-processed!
-  const explicitAlternation = uniqueExplicit.map(escapeRegex).join("|");
-  const combinedSource =
-    `(?<![A-Za-z0-9_])(?:` +
-    `(${explicitAlternation})` +
-    `|([A-Z]{2,5}s)` +
-    `|([a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+)` +
-    `)(?![A-Za-z0-9_])`;
+  // Build single-pass left-to-right regex:
+  // 1. Protected URLs/paths
+  // 2. Homograph sense tags {{word|sense}}
+  // 3. Explicit lexicon / respelling terms (with optional 's or s plural)
+  // 4. Attached ms/µs units (e.g. 0.4ms, 480ms)
+  // 5. Unknown ALL-CAPS plural acronyms (e.g. RPCs)
+  // 6. snake_case config keys (e.g. keepalive_timeout)
+  const parts = [
+    `(${PROTECT_RE.source})`,
+    `(\\{\\{[^|{}]+\\|[^{}]+\\}\\})`,
+    uniqueKeys.length > 0 ? `(?<![A-Za-z0-9_-])(${uniqueKeys.map(escapeRegex).join("|")})('s|s)?(?![A-Za-z0-9_-])` : null,
+    `(?<![A-Za-z0-9_])(\\d+(?:\\.\\d+)?(?:ms|µs))(?![A-Za-z0-9_])`,
+    `(?<![A-Za-z0-9_])([A-Z]{2,5}s)(?![A-Za-z0-9_])`,
+    `(?<![A-Za-z0-9_])([a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+)(?![A-Za-z0-9_])`,
+  ].filter(Boolean);
 
-  const regex = new RegExp(combinedSource, "g");
-  const ciRegex = new RegExp(`(?<![A-Za-z0-9_])(${[...customLower.keys(), ...ciLower.keys()].sort((a, b) => b.length - a.length).map(escapeRegex).join("|")})(?![A-Za-z0-9_])`, "i");
-
+  const masterRe = new RegExp(parts.join("|"), "g");
   const replacements = [];
 
-  // Tokenize by scanning with a case-insensitive matcher for CI keys + case-sensitive for CS/fallback
-  // To preserve strict left-to-right single-pass order, scan all candidates and pick earliest match.
-  const allMatchRegex = new RegExp(
-    `(?<![A-Za-z0-9_])(?:` +
-      `${uniqueExplicit.map(escapeRegex).join("|")}` +
-      `|\\d+(?:\\.\\d+)?(?:ms|µs)` +
-      `|[A-Z]{2,5}s` +
-      `|[a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+` +
-      `)(?![A-Za-z0-9_])`,
-    "gi"
-  );
+  const spokenText = text.replace(masterRe, (full, protectedStr, senseTag, termHit, suffix, unitStr, pluralAcro, snakeId) => {
+    // 1. Protected URL or file path — leave untouched
+    if (protectedStr) return protectedStr;
 
-  const spokenText = text.replace(allMatchRegex, (matched) => {
-    const lower = matched.toLowerCase();
+    // 2. Homograph sense tag {{word|sense}}
+    if (senseTag) {
+      const m = senseTag.match(/^\{\{([^|{}]+)\|([^{}]+)\}\}$/);
+      if (m) {
+        const [, word, sense] = m;
+        const pair = senses[word.toLowerCase()]?.[sense];
+        if (pair) {
+          const [ipa, say] = pair;
+          const rendered = renderForEngine(engine, word, ipa, say);
+          replacements.push({ display: word, spokenTokens: rendered.trim().split(/\s+/) });
+          return rendered;
+        }
+        return word;
+      }
+      return senseTag;
+    }
 
-    // 1. Per-topic override (skip malformed hyphenated overrides if we already have a curated rule)
-    if (customLower.has(lower)) {
-      const customVal = customLower.get(lower);
-      const hasCurated =
-        Object.prototype.hasOwnProperty.call(CASE_SENSITIVE_PRONUNCIATIONS, matched) ||
-        ciLower.has(lower);
-      const isMalformedHyphenOverride = hasCurated && /-/.test(customVal);
-      if (!isMalformedHyphenOverride) {
-        replacements.push({ display: matched, spokenTokens: customVal.trim().split(/\s+/).filter(Boolean) });
-        return customVal;
+    // 3. Explicit lexicon / custom / respelling match
+    if (termHit) {
+      const fullWord = suffix ? `${termHit}${suffix}` : termHit;
+      const lower = fullWord.toLowerCase();
+      const baseLower = termHit.toLowerCase();
+
+      // Check per-topic custom override (skip malformed hyphenated overrides if we have curated IPA/respelling)
+      if (customLower.has(lower)) {
+        const cv = customLower.get(lower);
+        const hasCurated = lex.has(fullWord) || lex.has(termHit) || Object.prototype.hasOwnProperty.call(EDGE_CLEAN_RESPELLINGS, fullWord);
+        if (!(hasCurated && /-/.test(cv))) {
+          replacements.push({ display: fullWord, spokenTokens: cv.trim().split(/\s+/) });
+          return cv;
+        }
+      }
+
+      // Check exact or base match in master IPA lexicon
+      const entry = lex.get(fullWord) || lex.get(termHit);
+      if (entry) {
+        const ipa = suffix && !lex.has(fullWord) ? appendPluralIpa(entry.ipa) : entry.ipa;
+        let say = EDGE_CLEAN_RESPELLINGS[fullWord];
+        if (!say) {
+          if (suffix && /^[A-Z]{2,5}s$/.test(fullWord)) {
+            say = spellPluralAcronym(fullWord);
+          } else {
+            const baseSay = EDGE_CLEAN_RESPELLINGS[termHit] || entry.say;
+            say = suffix && !lex.has(fullWord) ? `${baseSay}${suffix}` : baseSay;
+          }
+        }
+        const rendered = renderForEngine(engine, fullWord, ipa, say);
+        replacements.push({ display: fullWord, spokenTokens: rendered.trim().split(/\s+/) });
+        return rendered;
+      }
+
+      // Check supplemental respelling table
+      const cleanSay = EDGE_CLEAN_RESPELLINGS[fullWord] || EDGE_CLEAN_RESPELLINGS[baseLower];
+      if (cleanSay) {
+        replacements.push({ display: fullWord, spokenTokens: cleanSay.trim().split(/\s+/) });
+        return cleanSay;
+      }
+      return fullWord;
+    }
+
+    // 4. Attached time units (e.g. 0.4ms -> "0.4 milliseconds")
+    if (unitStr) {
+      const um = unitStr.match(/^(\d+(?:\.\d+)?)(ms|µs)$/i);
+      if (um) {
+        const spoken = `${um[1]} ${um[2].toLowerCase() === "ms" ? "milliseconds" : "microseconds"}`;
+        replacements.push({ display: unitStr, spokenTokens: spoken.split(/\s+/) });
+        return spoken;
       }
     }
 
-    // 2. Exact case-sensitive match (acronyms, Big-O, short codes)
-    if (Object.prototype.hasOwnProperty.call(CASE_SENSITIVE_PRONUNCIATIONS, matched)) {
-      const spoken = CASE_SENSITIVE_PRONUNCIATIONS[matched];
-      replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
+    // 5. Unknown ALL-CAPS plural acronym
+    if (pluralAcro) {
+      const spoken = spellPluralAcronym(pluralAcro);
+      replacements.push({ display: pluralAcro, spokenTokens: spoken.split(/\s+/) });
       return spoken;
     }
 
-    // 3. Case-insensitive distinctive tech names & directives
-    if (ciLower.has(lower)) {
-      const spoken = ciLower.get(lower);
-      replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
+    // 6. Unknown snake_case identifier
+    if (snakeId) {
+      const spoken = snakeId.replace(/_/g, " ");
+      replacements.push({ display: snakeId, spokenTokens: spoken.split(/\s+/) });
       return spoken;
     }
 
-    // 3b. Attached time units (e.g. "480ms" -> "480 milliseconds", "0.4ms" -> "0.4 milliseconds")
-    const unitMatch = matched.match(/^(\d+(?:\.\d+)?)(ms|µs)$/i);
-    if (unitMatch) {
-      const unitWord = unitMatch[2].toLowerCase() === "ms" ? "milliseconds" : "microseconds";
-      const spoken = `${unitMatch[1]} ${unitWord}`;
-      replacements.push({ display: matched, spokenTokens: spoken.split(/\s+/) });
-      return spoken;
-    }
-
-    // 4. Unknown ALL-CAPS plural acronym (must match exact uppercase pattern like "RPCs", "SNIs")
-    if (/^[A-Z]{2,5}s$/.test(matched)) {
-      const spoken = spellPluralAcronym(matched);
-      replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
-      return spoken;
-    }
-
-    // 5. Unknown snake_case identifier (e.g. "keepalive_timeout" -> "keepalive timeout")
-    if (/^[a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+$/.test(matched)) {
-      const spoken = matched.replace(/_/g, " ");
-      replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
-      return spoken;
-    }
-
-    // Matched case-insensitively on a case-sensitive key (e.g. lowercase "is" or "os") -> leave untouched!
-    return matched;
+    return full;
   });
 
-  // Suppress unused variable warnings
-  void regex;
-  void ciRegex;
-
-  return { spokenText, replacements };
+  const unknown = findUnmappedAcronyms(displayText, customPronunciations);
+  return { spokenText, displayText, replacements, unknown };
 }
 
 /**
- * Scan narration text for any ALL-CAPS acronyms (3–6 chars) not covered by our
- * pronunciation lexicon or custom overrides, so they can be surfaced in the
- * daily proposal email before rendering.
+ * Scan narration for unknown technical acronyms (3–6 uppercase letters) not in
+ * the master IPA lexicon or overrides.
  */
 export function findUnmappedAcronyms(narration, customPronunciations = {}) {
+  const lex = loadMasterLexicon();
   const known = new Set([
-    ...Object.keys(CASE_SENSITIVE_PRONUNCIATIONS),
-    ...Object.keys(CASE_INSENSITIVE_PRONUNCIATIONS).map((k) => k.toUpperCase()),
+    ...Array.from(lex.keys()).map((k) => k.toUpperCase()),
+    ...Object.keys(EDGE_CLEAN_RESPELLINGS).map((k) => k.toUpperCase()),
     ...Object.keys(customPronunciations || {}).map((k) => k.toUpperCase()),
-    "THE",
-    "AND",
-    "FOR",
-    "NOT",
-    "BUT",
-    "YOU",
-    "ARE",
-    "WHY",
-    "HOW",
-    "RAM",
-    "ROM",
-    "CAP",
-    "ACID",
-    "BASE",
-    "CRUD",
-    "REST",
-    "HTTP",
-    "HTTPS",
+    "THE", "AND", "FOR", "NOT", "BUT", "YOU", "ARE", "WHY", "HOW",
+    "RAM", "ROM", "CAP", "ACID", "BASE", "CRUD", "REST", "HTTP", "HTTPS", "MISS", "HIT",
   ]);
   const matches = String(narration || "").match(/\b[A-Z]{3,6}s?\b/g) || [];
   const unknown = new Set();
   for (const m of matches) {
     if (known.has(m) || known.has(m.toUpperCase())) continue;
-    if (/^[A-Z]{2,5}s$/.test(m)) continue; // handled automatically by spellPluralAcronym
+    if (/^[A-Z]{2,5}s$/.test(m)) continue;
     unknown.add(m);
   }
   return [...unknown];
 }
 
 /**
- * Restore original technical display spellings (e.g. "NGINX", "APIs", "least_conn", "p99")
- * by merging multi-word spoken tokens back into the single original display word
- * while preserving the exact combined [startSec, endSec] audio timing.
+ * Restore original technical display spellings in Edge TTS WordBoundary tokens.
  */
 export function restoreDisplayWords(rawWords, replacements = []) {
   if (!Array.isArray(rawWords) || rawWords.length === 0 || !replacements.length) {
@@ -495,4 +407,18 @@ export function restoreDisplayWords(rawWords, replacements = []) {
   }
 
   return result;
+}
+
+// CLI helper: node scripts/pronunciation.mjs approve "Term" "ipa" "say"
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain && process.argv[2] === "approve") {
+  const [, , , term, ipa, say] = process.argv;
+  if (!term || !ipa || !say) {
+    console.error('Usage: node scripts/pronunciation.mjs approve "Term" "ipa" "say"');
+    process.exit(1);
+  }
+  const saved = approvePronunciation(term, ipa, say);
+  console.log("✅ Permanently saved pronunciation override:", saved);
 }

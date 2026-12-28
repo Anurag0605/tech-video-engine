@@ -1,0 +1,1092 @@
+[
+ {
+  "term": "Redis",
+  "ipa": "ˈrɛdɪs",
+  "say": "RED-iss",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "Put Redis in front of the database.",
+  "source": "https://selfh.st/post/software-mispronounce/",
+  "status": "sourced"
+ },
+ {
+  "term": "nginx",
+  "ipa": "ˌɛndʒɪnˈɛks",
+  "say": "engine x",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "nginx proxies the request.",
+  "source": "https://selfh.st/post/software-mispronounce/",
+  "status": "sourced"
+ },
+ {
+  "term": "kubectl",
+  "ipa": "ˈkjub kənˌtroʊl",
+  "say": "cube control",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Run kubectl get pods.",
+  "source": "https://selfh.st/post/software-mispronounce/",
+  "status": "sourced"
+ },
+ {
+  "term": "Kubernetes",
+  "ipa": "ˌkubərˈnɛtiz",
+  "say": "koo-ber-NET-eez",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Kubernetes restarts the pod.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "PostgreSQL",
+  "ipa": "ˈpoʊstɡrɛs ˌkju ˈɛl",
+  "say": "post-gres Q L",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "PostgreSQL stores the row.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "MySQL",
+  "ipa": "ˌmaɪ ˌɛs ˌkju ˈɛl",
+  "say": "my S Q L",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "MySQL replicates writes.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SQL",
+  "ipa": "ˈsikwəl",
+  "say": "sequel",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "Write a SQL query.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "NoSQL",
+  "ipa": "ˌnoʊ ˈsikwəl",
+  "say": "no sequel",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "A NoSQL store scales out.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SQLite",
+  "ipa": "ˌɛs ˌkju ˈlaɪt",
+  "say": "S Q lite",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "SQLite is a single file.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "MongoDB",
+  "ipa": "ˈmɑŋɡoʊ ˌdi ˈbi",
+  "say": "mongo D B",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "MongoDB stores documents.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Cassandra",
+  "ipa": "kəˈsændrə",
+  "say": "kuh-SAN-druh",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "Cassandra partitions data.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "DynamoDB",
+  "ipa": "ˈdaɪnəmoʊ ˌdi ˈbi",
+  "say": "dynamo D B",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "DynamoDB has a partition key.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Elasticsearch",
+  "ipa": "ɪˈlæstɪk ˌsɝtʃ",
+  "say": "elastic search",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "Elasticsearch builds an index.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "ACID",
+  "ipa": "ˈæsɪd",
+  "say": "acid",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "The database is ACID compliant.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "OLTP",
+  "ipa": "ˌoʊ ˌɛl ˌti ˈpi",
+  "say": "O L T P",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "This is an OLTP workload.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "sharding",
+  "ipa": "ˈʃɑrdɪŋ",
+  "say": "SHAR-ding",
+  "domain": "database",
+  "locale": "en-US",
+  "context": "Sharding splits the table.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "idempotent",
+  "ipa": "ˌaɪdɛmˈpoʊtənt",
+  "say": "eye-dem-POH-tent",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Make the retry idempotent.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "mutex",
+  "ipa": "ˈmjuˌtɛks",
+  "say": "MEW-tex",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Lock the mutex first.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "daemon",
+  "ipa": "ˈdimən",
+  "say": "DEE-mun",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The daemon runs in the background.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "char",
+  "ipa": "ˈtʃɑr",
+  "say": "char",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "A char is one byte.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "tuple",
+  "ipa": "ˈtupəl",
+  "say": "TOO-pul",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The function returns a tuple.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "regex",
+  "ipa": "ˈrɛdʒˌɛks",
+  "say": "REJ-ex",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The regex matches digits.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GUI",
+  "ipa": "ˈɡui",
+  "say": "gooey",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The GUI froze.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CLI",
+  "ipa": "ˌsi ˌɛl ˈaɪ",
+  "say": "C L I",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Use the CLI.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "API",
+  "ipa": "ˌeɪ ˌpi ˈaɪ",
+  "say": "A P I",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The API returns data.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SDK",
+  "ipa": "ˌɛs ˌdi ˈkeɪ",
+  "say": "S D K",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Install the SDK.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "IDE",
+  "ipa": "ˌaɪ ˌdi ˈi",
+  "say": "I D E",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Open your IDE.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "JSON",
+  "ipa": "ˈdʒeɪsən",
+  "say": "JAY-son",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Parse the JSON body.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "YAML",
+  "ipa": "ˈjæməl",
+  "say": "YAM-ul",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Edit the YAML file.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "TOML",
+  "ipa": "ˈtɑməl",
+  "say": "TOM-ul",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The config is TOML.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "XML",
+  "ipa": "ˌɛks ˌɛm ˈɛl",
+  "say": "X M L",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "The feed is XML.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "OAuth",
+  "ipa": "ˈoʊˌɔθ",
+  "say": "oh auth",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "Sign in with OAuth.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "JWT",
+  "ipa": "ˌdʒeɪ ˌdʌbəlju ˈti",
+  "say": "J W T",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "The JWT expired.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "TypeScript",
+  "ipa": "ˈtaɪpˌskrɪpt",
+  "say": "type script",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "TypeScript checks types.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Django",
+  "ipa": "ˈdʒæŋɡoʊ",
+  "say": "JANG-go",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Django renders the page.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "PyPI",
+  "ipa": "ˌpaɪ ˌpi ˈaɪ",
+  "say": "pie P I",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Publish it to PyPI.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "NumPy",
+  "ipa": "ˈnʌmˌpaɪ",
+  "say": "num pie",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "NumPy multiplies arrays.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SciPy",
+  "ipa": "ˈsaɪˌpaɪ",
+  "say": "sigh pie",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "SciPy solves it.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Vue",
+  "ipa": "ˈvju",
+  "say": "view",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Vue updates the DOM.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Vite",
+  "ipa": "ˈvit",
+  "say": "veet",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Vite starts instantly.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Deno",
+  "ipa": "ˈdinoʊ",
+  "say": "DEE-no",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "Deno runs TypeScript.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GraphQL",
+  "ipa": "ˈɡræf ˌkju ˈɛl",
+  "say": "graph Q L",
+  "domain": "programming",
+  "locale": "en-US",
+  "context": "GraphQL fetches exact fields.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "gRPC",
+  "ipa": "ˌdʒi ˌɑr ˌpi ˈsi",
+  "say": "G R P C",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Services talk over gRPC.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "HTTP",
+  "ipa": "ˌeɪtʃ ˌti ˌti ˈpi",
+  "say": "H T T P",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "HTTP is stateless.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "HTTPS",
+  "ipa": "ˌeɪtʃ ˌti ˌti ˌpi ˈɛs",
+  "say": "H T T P S",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Always use HTTPS.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "TCP",
+  "ipa": "ˌti ˌsi ˈpi",
+  "say": "T C P",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "TCP guarantees order.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "UDP",
+  "ipa": "ˌju ˌdi ˈpi",
+  "say": "U D P",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "UDP drops packets.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "DNS",
+  "ipa": "ˌdi ˌɛn ˈɛs",
+  "say": "D N S",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "DNS resolves the name.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "QUIC",
+  "ipa": "ˈkwɪk",
+  "say": "quick",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "QUIC runs over UDP.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CIDR",
+  "ipa": "ˈsaɪdər",
+  "say": "cider",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Set the CIDR block.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "NAT",
+  "ipa": "ˈnæt",
+  "say": "nat",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "NAT rewrites addresses.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Wi-Fi",
+  "ipa": "ˈwaɪˌfaɪ",
+  "say": "why fie",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "The Wi-Fi dropped.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "IPv6",
+  "ipa": "ˌaɪ ˌpi ˌvi ˈsɪks",
+  "say": "I P v six",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Enable IPv6.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "WebSocket",
+  "ipa": "ˈwɛbˌsɑkɪt",
+  "say": "web socket",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Open a WebSocket.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "latency",
+  "ipa": "ˈleɪtənsi",
+  "say": "LAY-ten-see",
+  "domain": "networking",
+  "locale": "en-US",
+  "context": "Latency doubled.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CDN",
+  "ipa": "ˌsi ˌdi ˈɛn",
+  "say": "C D N",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "The CDN caches images.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "AWS",
+  "ipa": "ˌeɪ ˌdʌbəlju ˈɛs",
+  "say": "A W S",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "Deploy to AWS.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Azure",
+  "ipa": "ˈæʒər",
+  "say": "AZH-er",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "Azure hosts the app.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "EC2",
+  "ipa": "ˌi ˌsi ˈtu",
+  "say": "E C two",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "Start an EC2 instance.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "S3",
+  "ipa": "ˌɛs ˈθri",
+  "say": "S three",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "Upload it to S3.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "IAM",
+  "ipa": "ˌaɪ ˌeɪ ˈɛm",
+  "say": "I A M",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "Check the IAM policy.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SaaS",
+  "ipa": "ˈsæs",
+  "say": "sass",
+  "domain": "cloud",
+  "locale": "en-US",
+  "context": "It is a SaaS product.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Terraform",
+  "ipa": "ˈtɛrəˌfɔrm",
+  "say": "TERRA-form",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Terraform plans changes.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Ansible",
+  "ipa": "ˈænsəbəl",
+  "say": "AN-suh-bul",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Ansible configures servers.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Grafana",
+  "ipa": "ɡrəˈfɑnə",
+  "say": "gruh-FAH-nuh",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Grafana shows the graph.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Prometheus",
+  "ipa": "prəˈmiθiəs",
+  "say": "pro-MEE-thee-us",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Prometheus scrapes metrics.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Istio",
+  "ipa": "ˈɪstioʊ",
+  "say": "ISS-tee-oh",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Istio secures the mesh.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "etcd",
+  "ipa": "ˌɛtsiˈdi",
+  "say": "et-see-dee",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "etcd stores cluster state.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Helm",
+  "ipa": "ˈhɛlm",
+  "say": "helm",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Helm installs the chart.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CI/CD",
+  "ipa": "ˌsi ˌaɪ ˌsi ˈdi",
+  "say": "C I C D",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "The CI/CD pipeline failed.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "DevOps",
+  "ipa": "ˈdɛvˌɑps",
+  "say": "dev ops",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "DevOps owns deploys.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Kafka",
+  "ipa": "ˈkɑfkə",
+  "say": "KAHF-kuh",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Kafka keeps the log.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "RabbitMQ",
+  "ipa": "ˈræbɪt ˌɛm ˈkju",
+  "say": "rabbit M Q",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "RabbitMQ queues jobs.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Linux",
+  "ipa": "ˈlɪnəks",
+  "say": "LIN-ux",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Linux schedules threads.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "sudo",
+  "ipa": "ˈsuˌdu",
+  "say": "SUE-doo",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Run it with sudo.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "chmod",
+  "ipa": "ˈtʃeɪndʒ ˌmoʊd",
+  "say": "change mode",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Use chmod on the script.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Ubuntu",
+  "ipa": "ʊˈbʊntu",
+  "say": "oo-BOON-too",
+  "domain": "devops",
+  "locale": "en-US",
+  "context": "Ubuntu ships updates.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "LLM",
+  "ipa": "ˌɛl ˌɛl ˈɛm",
+  "say": "L L M",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "The LLM answers.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GPT",
+  "ipa": "ˌdʒi ˌpi ˈti",
+  "say": "G P T",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "GPT generates text.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "RAG",
+  "ipa": "ˈræɡ",
+  "say": "rag",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "RAG retrieves documents.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "LoRA",
+  "ipa": "ˈlɔrə",
+  "say": "LOR-uh",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "Train a LoRA adapter.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GAN",
+  "ipa": "ˈɡæn",
+  "say": "gan",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "A GAN has two networks.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CUDA",
+  "ipa": "ˈkudə",
+  "say": "KOO-duh",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "CUDA runs on the GPU.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "PyTorch",
+  "ipa": "ˈpaɪˌtɔrtʃ",
+  "say": "pie torch",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "PyTorch builds the graph.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "LLaMA",
+  "ipa": "ˈlɑmə",
+  "say": "LAH-muh",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "LLaMA is an open model.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Qwen",
+  "ipa": "ˈtʃwɛn",
+  "say": "chwen",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "Qwen handles code.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Anthropic",
+  "ipa": "ænˈθrɑpɪk",
+  "say": "an-THROP-ik",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "Anthropic makes Claude.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "softmax",
+  "ipa": "ˈsɔftˌmæks",
+  "say": "soft max",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "Apply softmax.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "ReLU",
+  "ipa": "ˈrɛlu",
+  "say": "REL-oo",
+  "domain": "ai",
+  "locale": "en-US",
+  "context": "ReLU zeroes negatives.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "XSS",
+  "ipa": "ˌɛks ˌɛs ˈɛs",
+  "say": "X S S",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "XSS injects scripts.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CSRF",
+  "ipa": "ˌsi ˌɛs ˌɑr ˈɛf",
+  "say": "C S R F",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "Add a CSRF token.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "DDoS",
+  "ipa": "ˈdiˌdɑs",
+  "say": "DEE-doss",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "A DDoS flooded us.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SIEM",
+  "ipa": "ˈsim",
+  "say": "sim",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "The SIEM raised an alert.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "CVE",
+  "ipa": "ˌsi ˌvi ˈi",
+  "say": "C V E",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "Patch that CVE.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SSH",
+  "ipa": "ˌɛs ˌɛs ˈeɪtʃ",
+  "say": "S S H",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "Connect over SSH.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "TLS",
+  "ipa": "ˌti ˌɛl ˈɛs",
+  "say": "T L S",
+  "domain": "security",
+  "locale": "en-US",
+  "context": "TLS encrypts traffic.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GPU",
+  "ipa": "ˌdʒi ˌpi ˈju",
+  "say": "G P U",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "The GPU is busy.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "NVMe",
+  "ipa": "ˌɛn ˌvi ˌɛm ˈi",
+  "say": "N V M E",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "NVMe is fast storage.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "SRAM",
+  "ipa": "ˈɛsˌræm",
+  "say": "S ram",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "The cache uses SRAM.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "FPGA",
+  "ipa": "ˌɛf ˌpi ˌdʒi ˈeɪ",
+  "say": "F P G A",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "Program the FPGA.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "RISC-V",
+  "ipa": "ˌrɪsk ˈfaɪv",
+  "say": "risk five",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "The chip uses RISC-V.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "ASIC",
+  "ipa": "ˈeɪsɪk",
+  "say": "AY-sik",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "An ASIC does one job.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "GHz",
+  "ipa": "ˈɡɪɡəˌhɝts",
+  "say": "gigahertz",
+  "domain": "hardware",
+  "locale": "en-US",
+  "context": "It runs at 3 GHz.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Euler",
+  "ipa": "ˈɔɪlər",
+  "say": "OY-ler",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Euler's formula links them.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Dijkstra",
+  "ipa": "ˈdaɪkstrə",
+  "say": "DIKE-struh",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Dijkstra finds shortest paths.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Fourier",
+  "ipa": "ˈfʊriˌeɪ",
+  "say": "FOOR-ee-ay",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Take the Fourier transform.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Bayesian",
+  "ipa": "ˈbeɪziən",
+  "say": "BAY-zee-un",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Use a Bayesian update.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "Poisson",
+  "ipa": "pwɑˈsɑn",
+  "say": "pwah-SON",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Arrivals are Poisson.",
+  "source": "draft",
+  "status": "proposed"
+ },
+ {
+  "term": "asymptotic",
+  "ipa": "ˌæsɪmpˈtɑtɪk",
+  "say": "as-imp-TOT-ik",
+  "domain": "math",
+  "locale": "en-US",
+  "context": "Look at asymptotic cost.",
+  "source": "draft",
+  "status": "proposed"
+ }
+]
