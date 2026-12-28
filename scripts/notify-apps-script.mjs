@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findUnmappedAcronyms } from "./pronunciation.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -70,8 +71,16 @@ async function main() {
     const script = JSON.parse(fs.readFileSync(draftPath, "utf8"));
     const interview = script.scenes.find((s) => s.type === "interview-hook");
 
-    const sceneSummary = script.scenes
-      .map((s, i) => `${i + 1}. [${s.type}] ${s.narration}`)
+    const allNarration = script.scenes.map((s) => s.narration || "").join(" ");
+    const unmappedTerms = findUnmappedAcronyms(allNarration, script.pronunciations);
+
+    const sceneSummary = [
+      ...script.scenes.map((s, i) => `${i + 1}. [${s.type}] ${s.narration}`),
+      unmappedTerms.length > 0
+        ? `\n⚠️ New acronyms to check pronunciation: ${unmappedTerms.join(", ")}`
+        : "",
+    ]
+      .filter(Boolean)
       .join("\n");
 
     const mcqPreview = interview

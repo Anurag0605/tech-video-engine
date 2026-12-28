@@ -20,9 +20,12 @@ import {
   validateScript,
 } from "../scripts/validate.mjs";
 import {
+  findUnmappedAcronyms,
   prepareSpeechText,
   restoreDisplayWords,
 } from "../scripts/pronunciation.mjs";
+import { layoutArchitectureNodes } from "../src/utils/diagramLayout.ts";
+import { tokenizeCodeLine } from "../src/utils/syntaxHighlight.ts";
 import {
   buildItemCueCandidates,
   findSpeechCueSec,
@@ -293,6 +296,40 @@ test("validateScript rejects cues that are not spoken in order", () => {
   const res = validateScript(script);
   assert.equal(res.ok, false);
   assert.ok(res.errors.some((e) => e.includes('cue "teleports"')));
+});
+
+test("layoutArchitectureNodes converts horizontal 3-node chain into clean vertical layers", () => {
+  const nodes = [
+    { id: "client", label: "Client", icon: "users", status: "neutral", x: 18, y: 42 },
+    { id: "gateway", label: "Gateway", icon: "shield", status: "accent", x: 50, y: 42 },
+    { id: "backend", label: "Backend", icon: "server", status: "healthy", x: 82, y: 42 },
+  ];
+  const edges = [
+    { from: "client", to: "gateway", label: "Bursts" },
+    { from: "gateway", to: "backend", label: "Throttled" },
+  ];
+  const positioned = layoutArchitectureNodes(nodes, edges, true);
+  assert.equal(positioned[0].layer, 0);
+  assert.equal(positioned[1].layer, 1);
+  assert.equal(positioned[2].layer, 2);
+  assert.ok(positioned[1].y - positioned[0].y >= 20, "layers must have generous vertical spacing");
+  assert.ok(positioned[2].y - positioned[1].y >= 20, "layers must have generous vertical spacing");
+  assert.equal(positioned[0].x, 50);
+  assert.equal(positioned[1].x, 50);
+  assert.equal(positioned[2].x, 50);
+});
+
+test("tokenizeCodeLine highlights keywords, functions, constants, and numbers", () => {
+  const tokens = tokenizeCodeLine("local tokens = math.min(capacity, KEYS[1] + 50)");
+  assert.ok(tokens.some((t) => t.text === "local" && t.kind === "keyword"));
+  assert.ok(tokens.some((t) => t.text === "min" && t.kind === "fn"));
+  assert.ok(tokens.some((t) => t.text === "KEYS" && t.kind === "const"));
+  assert.ok(tokens.some((t) => t.text === "50" && t.kind === "number"));
+});
+
+test("findUnmappedAcronyms flags unknown acronyms and ignores known ones", () => {
+  const unknown = findUnmappedAcronyms("NGINX and eBPF and ZSTD talk to Redis APIs.");
+  assert.deepEqual(unknown, ["ZSTD"]);
 });
 
 test("all topic JSON files in topics/ pass validation cleanly", () => {

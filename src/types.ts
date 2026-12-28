@@ -245,6 +245,7 @@ export interface SceneTiming {
 export interface RenderedVideoProps {
   script: VideoScript;
   audioFile?: string;
+  sfxFile?: string;
   sceneTimings: SceneTiming[];
   words: WordTiming[];
   totalDurationInFrames: number;

@@ -63,6 +63,7 @@ const renderScene = (
 export const VideoComposition: React.FC<RenderedVideoProps> = ({
   script,
   audioFile,
+  sfxFile,
   sceneTimings,
   words,
   resolvedPreset,
@@ -96,6 +97,7 @@ export const VideoComposition: React.FC<RenderedVideoProps> = ({
             durationInFrames={timing.durationInFrames}
           >
             {timing.audioFile && <Audio src={staticFile(timing.audioFile)} volume={1} />}
+            {idx > 0 && sfxFile && <Audio src={staticFile(sfxFile)} volume={0.14} />}
             <SceneFrame
               motionStyle={tokens.motionStyle}
               transitionFrames={profile.transitionFrames}

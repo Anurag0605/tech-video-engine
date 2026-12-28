@@ -79,19 +79,98 @@ function findMediaBinary(name) {
 const FFMPEG_BIN = findMediaBinary("ffmpeg");
 const FFPROBE_BIN = findMediaBinary("ffprobe");
 
+function getMediaEnv(binPath) {
+  const binDir = path.isAbsolute(binPath) ? path.dirname(binPath) : undefined;
+  return binDir
+    ? {
+        ...process.env,
+        DYLD_LIBRARY_PATH: [binDir, process.env.DYLD_LIBRARY_PATH].filter(Boolean).join(":"),
+        LD_LIBRARY_PATH: [binDir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(":"),
+      }
+    : process.env;
+}
+
+/**
+ * Synthesize a subtle, warm 55ms studio transition tap once (public/sfx/tick.mp3)
+ * using Remotion's bundled ffmpeg — zero external audio assets required.
+ */
+function ensureStudioSfx() {
+  const sfxDir = path.join(ROOT, "public", "sfx");
+  const tickPath = path.join(sfxDir, "tick.mp3");
+  if (fs.existsSync(tickPath) && fs.statSync(tickPath).size > 400) {
+    return "sfx/tick.mp3";
+  }
+  try {
+    fs.mkdirSync(sfxDir, { recursive: true });
+    execFileSync(
+      FFMPEG_BIN,
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=520:duration=0.055",
+        "-af",
+        "volume=0.35",
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "128k",
+        tickPath,
+      ],
+      { stdio: "ignore", timeout: 10000, env: getMediaEnv(FFMPEG_BIN) }
+    );
+    if (fs.existsSync(tickPath) && fs.statSync(tickPath).size > 400) {
+      return "sfx/tick.mp3";
+    }
+  } catch {
+    // non-fatal: proceed cleanly without transition SFX
+  }
+  return undefined;
+}
+
+/**
+ * Master final MP4 audio to broadcast -14 LUFS (YouTube Shorts / Instagram Reels standard)
+ * while stream-copying the H.264 video losslessly (<1s).
+ */
+function masterAudioLoudness(mp4Path) {
+  const tmpOut = mp4Path.replace(/\.mp4$/i, ".mastered.mp4");
+  try {
+    execFileSync(
+      FFMPEG_BIN,
+      [
+        "-y",
+        "-i",
+        mp4Path,
+        "-c:v",
+        "copy",
+        "-af",
+        "loudnorm=I=-14:TP=-1.5:LRA=11",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart",
+        tmpOut,
+      ],
+      { stdio: "ignore", timeout: 30000, env: getMediaEnv(FFMPEG_BIN) }
+    );
+    if (fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 50000) {
+      fs.renameSync(tmpOut, mp4Path);
+      console.log("🎚️  Mastered audio to -14 LUFS (broadcast loudness)");
+    }
+  } catch (err) {
+    fs.rmSync(tmpOut, { force: true });
+    console.warn(`⚠️  Loudness mastering skipped (${err.message})`);
+  }
+}
+
 /**
  * Measure exact media duration in seconds using ffprobe.
  */
 function probeMediaInfo(filePath) {
   try {
-    const binDir = path.isAbsolute(FFPROBE_BIN) ? path.dirname(FFPROBE_BIN) : undefined;
-    const env = binDir
-      ? {
-          ...process.env,
-          DYLD_LIBRARY_PATH: [binDir, process.env.DYLD_LIBRARY_PATH].filter(Boolean).join(":"),
-          LD_LIBRARY_PATH: [binDir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(":"),
-        }
-      : process.env;
     const out = execFileSync(
       FFPROBE_BIN,
       [
@@ -103,7 +182,7 @@ function probeMediaInfo(filePath) {
         "-show_streams",
         filePath,
       ],
-      { encoding: "utf8", timeout: 10000, env }
+      { encoding: "utf8", timeout: 10000, env: getMediaEnv(FFPROBE_BIN) }
     );
     const parsed = JSON.parse(out);
     const durationSec = Number(parsed?.format?.duration || 0);
@@ -419,8 +498,11 @@ async function main() {
     );
   }
 
+  const sfxFile = ensureStudioSfx();
+
   const inputProps = {
     script,
+    sfxFile,
     sceneTimings,
     words: cleanWords,
     totalDurationInFrames,
@@ -457,6 +539,9 @@ async function main() {
     },
   });
   console.log("\n");
+
+  // 4b. Broadcast -14 LUFS loudness mastering (lossless video copy)
+  masterAudioLoudness(outMp4);
 
   // 5. Post-render MP4 verification gate
   const mp4Info = probeMediaInfo(outMp4);

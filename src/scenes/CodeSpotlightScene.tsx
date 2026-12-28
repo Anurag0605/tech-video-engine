@@ -15,6 +15,7 @@ import {
   WordTiming,
 } from "../types";
 import { findSpeechCueSec } from "../utils/speechSync";
+import { SYNTAX_COLORS, tokenizeCodeLine } from "../utils/syntaxHighlight";
 
 interface CodeSpotlightSceneProps {
   data: CodeSceneData;
@@ -181,12 +182,22 @@ export const CodeSpotlightScene: React.FC<CodeSpotlightSceneProps> = ({
                     fontFamily: FONT_MONO,
                     fontSize: 26,
                     fontWeight: isHighlighted ? 700 : 500,
-                    color: isHighlighted ? "#FFFFFF" : tokens.codeText,
+                    color: tokens.codeText,
                     whiteSpace: "pre-wrap",
                     wordBreak: "break-word",
                   }}
                 >
-                  {line}
+                  {tokenizeCodeLine(line).map((tok, tIdx) => (
+                    <span
+                      key={tIdx}
+                      style={{
+                        color: SYNTAX_COLORS[tok.kind],
+                        fontStyle: tok.kind === "comment" ? "italic" : "normal",
+                      }}
+                    >
+                      {tok.text}
+                    </span>
+                  ))}
                 </pre>
               </div>
             );

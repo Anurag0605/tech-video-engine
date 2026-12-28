@@ -35,6 +35,7 @@ import {
   VisualPreset,
   WordTiming,
 } from "../types";
+import { layoutArchitectureNodes } from "../utils/diagramLayout";
 import { findSpeechCueSec } from "../utils/speechSync";
 
 const ICONS: Record<IconName, LucideIcon> = {
@@ -67,7 +68,7 @@ interface ArchitectureFlowSceneProps {
 
 const CANVAS_W = 940;
 const CANVAS_H = 880;
-const NODE_H = 148;
+const NODE_H = 144;
 const ease = Easing.out(Easing.cubic);
 
 interface Point {
@@ -75,9 +76,6 @@ interface Point {
   y: number;
 }
 
-/**
- * Sample a point along a polyline at normalized parameter t in [0, 1].
- */
 function samplePolyline(pts: Point[], t: number): Point {
   if (pts.length === 0) return { x: 0, y: 0 };
   if (pts.length === 1) return pts[0];
@@ -105,9 +103,6 @@ function samplePolyline(pts: Point[], t: number): Point {
   return pts[pts.length - 1];
 }
 
-/**
- * Build a smooth rounded-corner SVG path from orthogonal polyline points.
- */
 function buildRoundedOrthoPath(pts: Point[], radius = 14): string {
   if (pts.length < 2) return "";
   if (pts.length === 2) {
@@ -161,63 +156,123 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowSceneProps> = ({
     easing: ease,
   });
 
-  // Compute adaptive node widths based on how many nodes share the same horizontal row
+  // Auto-layout top-to-bottom so 9:16 diagrams NEVER crowd horizontally or clip edge labels
+  const positionedNodes = useMemo(
+    () => layoutArchitectureNodes(data.nodes, data.edges, Boolean(data.metric)),
+    [data.nodes, data.edges, data.metric]
+  );
+
+  // Adaptive node widths per horizontal layer
   const nodeDims = useMemo(() => {
     const dims = new Map<string, { w: number; h: number }>();
-    for (const node of data.nodes) {
-      const sameRowCount = data.nodes.filter((other) => Math.abs(other.y - node.y) < 10).length;
-      const w = sameRowCount >= 3 ? 222 : sameRowCount === 2 ? 256 : 272;
+    for (const node of positionedNodes) {
+      const sameRowCount = positionedNodes.filter((o) => o.layer === node.layer).length;
+      const w = sameRowCount >= 3 ? 222 : sameRowCount === 2 ? 264 : 310;
       dims.set(node.id, { w, h: NODE_H });
     }
     return dims;
-  }, [data.nodes]);
+  }, [positionedNodes]);
 
-  const nodeMap = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);
+  const nodeMap = useMemo(
+    () => new Map(positionedNodes.map((n) => [n.id, n])),
+    [positionedNodes]
+  );
 
-  // Speech-synced focus phases:
-  // Phase 0: Opening / Router focus
-  // Phase 1: Healthy / Active pool focus
-  // Phase 2: Failover / Isolation / Payoff focus
+  const hasOverloaded = useMemo(
+    () => positionedNodes.some((n) => n.status === "overloaded"),
+    [positionedNodes]
+  );
+
+  // Speech-synced focus phases (strictly ordered)
   const { phase1Sec, phase2Sec } = useMemo(() => {
     const p1Raw = findSpeechCueSec(sceneWords, [
       "healthy",
       "health",
       "probe",
       "cache",
+      "redis",
+      "gateway",
       "fast",
       "pool",
       "routes",
+      "atomic",
     ]);
     const p1 = p1Raw ?? totalSec * 0.34;
-    // Failure phase is only searched AFTER the healthy phase cue (strict ordering)
     const p2 =
       findSpeechCueSec(
         sceneWords,
-        ["isolates", "isolate", "failing", "fail", "pulls", "rotation", "drained", "overloaded", "miss", "slow"],
+        [
+          "isolates",
+          "isolate",
+          "failing",
+          "fail",
+          "race",
+          "throttling",
+          "inaccurate",
+          "pulls",
+          "rotation",
+          "drained",
+          "overloaded",
+          "miss",
+          "slow",
+        ],
         p1Raw ?? -Infinity
-      ) ?? totalSec * 0.64;
+      ) ?? totalSec * 0.65;
 
     return {
       phase1Sec: Math.max(0.8, Math.min(p1, totalSec * 0.55)),
-      phase2Sec: Math.max(p1 + 0.9, Math.min(p2, totalSec * 0.8)),
+      phase2Sec: Math.max(p1 + 0.9, Math.min(p2, totalSec * 0.82)),
     };
   }, [sceneWords, totalSec]);
 
   const activePhase = currentSec >= phase2Sec ? 2 : currentSec >= phase1Sec ? 1 : 0;
 
   const isNodeFocused = (node: ArchNode) => {
-    const hasOverloaded = data.nodes.some((n) => n.status === "overloaded");
-    if (!hasOverloaded) return true;
-    if (activePhase === 0) return node.status === "neutral" || node.status === "accent";
-    if (activePhase === 1) return node.status === "accent" || node.status === "healthy" || node.status === "fast";
-    return node.status === "accent" || node.status === "overloaded";
+    if (hasOverloaded) {
+      if (activePhase === 0) return node.status === "neutral" || node.status === "accent";
+      if (activePhase === 1)
+        return node.status === "accent" || node.status === "healthy" || node.status === "fast";
+      return node.status === "accent" || node.status === "overloaded";
+    }
+    // For linear pipelines without overloaded nodes, walk focus top-to-bottom across layers
+    const positioned = nodeMap.get(node.id);
+    if (!positioned) return true;
+    const maxLayer = Math.max(0, ...positionedNodes.map((n) => n.layer));
+    if (maxLayer === 0) return true;
+    if (activePhase === 0) return positioned.layer === 0;
+    if (activePhase === 1) return positioned.layer <= 1;
+    return positioned.layer >= maxLayer - 1;
   };
 
-  // Metric footer pops in right when failover phase begins (or at 1.2s if no danger node)
-  const metricTriggerFrame = Math.max(
-    14,
-    Math.round((data.nodes.some((n) => n.status === "overloaded") ? phase2Sec : 1.0) * fps)
+  // Subtle directed camera push-in on the active focal cluster, pulling back near end
+  const cameraScale = interpolate(
+    currentSec,
+    [0, 0.8, phase1Sec, phase2Sec, Math.max(phase2Sec + 0.8, totalSec - 0.8), totalSec],
+    [1.0, 1.03, 1.045, 1.05, 1.03, 1.0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
+
+  const focusedNodes = positionedNodes.filter(isNodeFocused);
+  const focusCenterY =
+    focusedNodes.length > 0
+      ? focusedNodes.reduce((acc, n) => acc + n.y, 0) / focusedNodes.length
+      : 45;
+  const cameraTranslateY = interpolate(focusCenterY, [15, 72], [18, -18], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Single crisp micro-shake when failure/payoff phase triggers
+  const phase2Frame = Math.round(phase2Sec * fps);
+  const shakeOffset =
+    (hasOverloaded || data.metric?.tone === "danger") &&
+    frame >= phase2Frame &&
+    frame <= phase2Frame + 8
+      ? Math.sin((frame - phase2Frame) * 2.4) * 5 * (1 - (frame - phase2Frame) / 8)
+      : 0;
+
+  // Metric footer springs in right on payoff phase
+  const metricTriggerFrame = Math.max(14, phase2Frame);
   const metricSpring = spring({
     frame: Math.max(0, frame - metricTriggerFrame),
     fps,
@@ -296,256 +351,263 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowSceneProps> = ({
           }}
         />
 
-        {/* SVG Orthogonal Bus Connectors + Arrowheads + Purposeful Packets */}
-        <svg
-          width={CANVAS_W}
-          height={CANVAS_H}
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+        {/* Directed Camera Layer */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            transform: `scale(${cameraScale}) translateY(${cameraTranslateY}px)`,
+            transformOrigin: "50% 44%",
+          }}
         >
-          <defs>
-            {(["danger", "fast", "accent", "neutral"] as const).map((t) => {
-              const col = getTonePalette(t, preset).main;
+          {/* SVG Orthogonal Bus Connectors + Arrowheads + Data Packets */}
+          <svg
+            width={CANVAS_W}
+            height={CANVAS_H}
+            style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+          >
+            <defs>
+              {(["danger", "fast", "accent", "neutral"] as const).map((t) => {
+                const col = getTonePalette(t, preset).main;
+                return (
+                  <marker
+                    key={t}
+                    id={`arrow-${t}`}
+                    markerWidth="10"
+                    markerHeight="10"
+                    refX="8"
+                    refY="5"
+                    orient="auto"
+                  >
+                    <path d="M 1 1 L 9 5 L 1 9 z" fill={col} />
+                  </marker>
+                );
+              })}
+            </defs>
+
+            {data.edges.map((edge, edgeIdx) => {
+              const from = nodeMap.get(edge.from);
+              const to = nodeMap.get(edge.to);
+              if (!from || !to) return null;
+
+              const fromDim = nodeDims.get(from.id) ?? { w: 260, h: NODE_H };
+              const toDim = nodeDims.get(to.id) ?? { w: 260, h: NODE_H };
+
+              const cx1 = (from.x / 100) * CANVAS_W;
+              const cy1 = (from.y / 100) * CANVAS_H;
+              const cx2 = (to.x / 100) * CANVAS_W;
+              const cy2 = (to.y / 100) * CANVAS_H;
+
+              const isDownward = cy2 > cy1 + 40;
+              const startX = cx1;
+              const startY = isDownward ? cy1 + fromDim.h / 2 + 2 : cy1;
+              const endX = cx2;
+              const endY = isDownward ? cy2 - toDim.h / 2 - 8 : cy2;
+
+              let pts: Point[];
+              if (isDownward && Math.abs(endX - startX) > 12) {
+                const busY = startY + (endY - startY) * 0.34;
+                pts = [
+                  { x: startX, y: startY },
+                  { x: startX, y: busY },
+                  { x: endX, y: busY },
+                  { x: endX, y: endY },
+                ];
+              } else {
+                pts = [
+                  { x: startX, y: startY },
+                  { x: endX, y: endY },
+                ];
+              }
+
+              const pathD = buildRoundedOrthoPath(pts, 16);
+              const toneKey = edge.tone ?? "neutral";
+              const palette = getTonePalette(toneKey, preset);
+
+              const edgeReveal = interpolate(frame - (4 + edgeIdx * 3), [0, 12], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+                easing: ease,
+              });
+
+              const edgeFocused = isNodeFocused(to);
+              const finalOpacity = edgeReveal * (edgeFocused ? 1 : 0.42);
+
+              const packetCount = Math.min(edge.packetCount ?? 2, 3);
+              const speedFrames =
+                edge.speed === "fast" ? 32 : edge.speed === "slow" ? 76 : 48;
+
+              const isFanOut = isDownward && Math.abs(endX - startX) > 12;
+              const labelPos: Point = isFanOut
+                ? { x: endX, y: endY - 30 }
+                : isDownward
+                  ? { x: endX, y: (startY + endY) / 2 }
+                  : samplePolyline(pts, 0.5);
+
+              const labelText = edge.label || "";
+              const pillW = Math.max(96, labelText.length * 12.4 + 32);
+
               return (
-                <marker
-                  key={t}
-                  id={`arrow-${t}`}
-                  markerWidth="10"
-                  markerHeight="10"
-                  refX="8"
-                  refY="5"
-                  orient="auto"
-                >
-                  <path d="M 1 1 L 9 5 L 1 9 z" fill={col} />
-                </marker>
+                <g key={`${edge.from}-${edge.to}-${edgeIdx}`} opacity={finalOpacity}>
+                  <path
+                    d={pathD}
+                    fill="none"
+                    stroke={palette.main}
+                    strokeWidth={edgeFocused ? 3.2 : 2.2}
+                    strokeDasharray={edge.dashed ? "9 7" : undefined}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    markerEnd={`url(#arrow-${toneKey})`}
+                  />
+
+                  {!edge.dashed &&
+                    Array.from({ length: packetCount }).map((_, pIdx) => {
+                      const t = (frame / speedFrames + pIdx / packetCount) % 1;
+                      const pos = samplePolyline(pts, t);
+                      return (
+                        <circle
+                          key={pIdx}
+                          cx={pos.x}
+                          cy={pos.y}
+                          r={6.5}
+                          fill={palette.main}
+                          stroke={tokens.surface}
+                          strokeWidth={2.5}
+                        />
+                      );
+                    })}
+
+                  {labelText && (
+                    <g transform={`translate(${labelPos.x}, ${labelPos.y})`}>
+                      <rect
+                        x={-pillW / 2}
+                        y={-18}
+                        width={pillW}
+                        height={36}
+                        rx={10}
+                        fill={tokens.surface}
+                        stroke={palette.border}
+                        strokeWidth={1.5}
+                      />
+                      <text
+                        x={0}
+                        y={6}
+                        textAnchor="middle"
+                        fill={palette.main}
+                        fontFamily={FONT_MONO}
+                        fontSize={18}
+                        fontWeight={700}
+                      >
+                        {labelText}
+                      </text>
+                    </g>
+                  )}
+                </g>
               );
             })}
-          </defs>
+          </svg>
 
-          {data.edges.map((edge, edgeIdx) => {
-            const from = nodeMap.get(edge.from);
-            const to = nodeMap.get(edge.to);
-            if (!from || !to) return null;
-
-            const fromDim = nodeDims.get(from.id) ?? { w: 240, h: NODE_H };
-            const toDim = nodeDims.get(to.id) ?? { w: 240, h: NODE_H };
-
-            const cx1 = (from.x / 100) * CANVAS_W;
-            const cy1 = (from.y / 100) * CANVAS_H;
-            const cx2 = (to.x / 100) * CANVAS_W;
-            const cy2 = (to.y / 100) * CANVAS_H;
-
-            const isDownward = cy2 > cy1 + 40;
-            const startX = cx1;
-            const startY = isDownward ? cy1 + fromDim.h / 2 + 2 : cy1;
-            const endX = cx2;
-            const endY = isDownward ? cy2 - toDim.h / 2 - 8 : cy2;
-
-            let pts: Point[];
-            if (isDownward && Math.abs(endX - startX) > 12) {
-              // Clean horizontal bus in upper third so drop segments have plenty of room for labels
-              const busY = startY + (endY - startY) * 0.34;
-              pts = [
-                { x: startX, y: startY },
-                { x: startX, y: busY },
-                { x: endX, y: busY },
-                { x: endX, y: endY },
-              ];
-            } else {
-              pts = [
-                { x: startX, y: startY },
-                { x: endX, y: endY },
-              ];
-            }
-
-            const pathD = buildRoundedOrthoPath(pts, 16);
-            const toneKey = edge.tone ?? "neutral";
-            const palette = getTonePalette(toneKey, preset);
-
-            const edgeReveal = interpolate(frame - (4 + edgeIdx * 3), [0, 12], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-              easing: ease,
+          {/* System Nodes */}
+          {positionedNodes.map((node, idx) => {
+            const entrySpring = spring({
+              frame: Math.max(0, frame - idx * 3),
+              fps,
+              config: { damping: 16, stiffness: 170 },
             });
 
-            const edgeFocused = isNodeFocused(to);
-            const finalOpacity = edgeReveal * (edgeFocused ? 1 : 0.42);
-
-            const packetCount = Math.min(edge.packetCount ?? 2, 3);
-            const speedFrames =
-              edge.speed === "fast" ? 34 : edge.speed === "slow" ? 78 : 50;
-
-            // Place label cleanly centered on the vertical drop segment above the target node
-            const isFanOut = isDownward && Math.abs(endX - startX) > 12;
-            const labelPos: Point = isFanOut
-              ? { x: endX, y: endY - 30 }
-              : isDownward
-                ? { x: endX, y: (startY + endY) / 2 }
-                : samplePolyline(pts, 0.5);
-
-            const labelText = edge.label || "";
-            const pillW = Math.max(88, labelText.length * 12.2 + 28);
+            const dim = nodeDims.get(node.id) ?? { w: 260, h: NODE_H };
+            const palette = getTonePalette(statusToTone(node.status), preset);
+            const IconComponent = ICONS[node.icon] ?? Server;
+            const focused = isNodeFocused(node);
+            const isDangerFocus = focused && node.status === "overloaded" && activePhase === 2;
+            const nodeShake = isDangerFocus ? shakeOffset : 0;
 
             return (
-              <g key={`${edge.from}-${edge.to}-${edgeIdx}`} opacity={finalOpacity}>
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke={palette.main}
-                  strokeWidth={edgeFocused ? 3.2 : 2.2}
-                  strokeDasharray={edge.dashed ? "9 7" : undefined}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  markerEnd={`url(#arrow-${toneKey})`}
-                />
-
-                {/* Smooth geometric data packets */}
-                {!edge.dashed &&
-                  Array.from({ length: packetCount }).map((_, pIdx) => {
-                    const t = (frame / speedFrames + pIdx / packetCount) % 1;
-                    const pos = samplePolyline(pts, t);
-                    return (
-                      <circle
-                        key={pIdx}
-                        cx={pos.x}
-                        cy={pos.y}
-                        r={6.5}
-                        fill={palette.main}
-                        stroke={tokens.surface}
-                        strokeWidth={2.5}
-                      />
-                    );
-                  })}
-
-                {/* Clean non-overlapping pill badge */}
-                {labelText && (
-                  <g transform={`translate(${labelPos.x}, ${labelPos.y})`}>
-                    <rect
-                      x={-pillW / 2}
-                      y={-17}
-                      width={pillW}
-                      height={34}
-                      rx={10}
-                      fill={tokens.surface}
-                      stroke={palette.border}
-                      strokeWidth={1.5}
-                    />
-                    <text
-                      x={0}
-                      y={6}
-                      textAnchor="middle"
-                      fill={palette.main}
-                      fontFamily={FONT_MONO}
-                      fontSize={18}
-                      fontWeight={700}
-                    >
-                      {labelText}
-                    </text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* System Nodes — crisp editorial geometry with speech-synced spotlight */}
-        {data.nodes.map((node, idx) => {
-          const entrySpring = spring({
-            frame: Math.max(0, frame - idx * 3),
-            fps,
-            config: { damping: 16, stiffness: 170 },
-          });
-
-          const dim = nodeDims.get(node.id) ?? { w: 240, h: NODE_H };
-          const palette = getTonePalette(statusToTone(node.status), preset);
-          const IconComponent = ICONS[node.icon] ?? Server;
-          const focused = isNodeFocused(node);
-          const isDangerFocus = focused && node.status === "overloaded" && activePhase === 2;
-
-          return (
-            <div
-              key={node.id}
-              style={{
-                position: "absolute",
-                left: `${node.x}%`,
-                top: `${node.y}%`,
-                transform: `translate(-50%, -50%) translateY(${interpolate(entrySpring, [0, 1], [16, 0])}px) scale(${focused ? 1.03 : 0.98})`,
-                opacity: entrySpring * (focused ? 1 : 0.56),
-                width: dim.w,
-                height: dim.h,
-                padding: "16px 14px",
-                borderRadius: 18,
-                backgroundColor: tokens.surface,
-                border: `${focused ? 2.2 : 1.5}px solid ${focused ? palette.main : tokens.borderStrong}`,
-                boxShadow: focused
-                  ? tokens.mode === "light"
-                    ? "0 14px 30px rgba(23, 25, 27, 0.11)"
-                    : "0 16px 36px rgba(0, 0, 0, 0.52)"
-                  : "none",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                textAlign: "center",
-                gap: 8,
-                boxSizing: "border-box",
-              }}
-            >
               <div
+                key={node.id}
                 style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 13,
-                  backgroundColor: palette.softBg,
-                  border: isDangerFocus ? `1.5px solid ${palette.main}` : "none",
+                  position: "absolute",
+                  left: `${node.x}%`,
+                  top: `${node.y}%`,
+                  transform: `translate(-50%, -50%) translate(${nodeShake}px, ${interpolate(entrySpring, [0, 1], [16, 0])}px) scale(${focused ? 1.03 : 0.98})`,
+                  opacity: entrySpring * (focused ? 1 : 0.54),
+                  width: dim.w,
+                  height: dim.h,
+                  padding: "16px 14px",
+                  borderRadius: 18,
+                  backgroundColor: tokens.surface,
+                  border: `${focused ? 2.2 : 1.5}px solid ${focused ? palette.main : tokens.borderStrong}`,
+                  boxShadow: focused
+                    ? tokens.mode === "light"
+                      ? "0 14px 30px rgba(23, 25, 27, 0.11)"
+                      : "0 16px 36px rgba(0, 0, 0, 0.52)"
+                    : "none",
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
+                  textAlign: "center",
+                  gap: 8,
+                  boxSizing: "border-box",
                 }}
               >
-                <IconComponent size={24} color={palette.main} strokeWidth={2.2} />
-              </div>
-
-              <div
-                style={{
-                  fontFamily: FONT_HEADLINE,
-                  fontSize: dim.w < 235 ? 23 : 26,
-                  fontWeight: 800,
-                  color: tokens.text,
-                  lineHeight: 1.12,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {node.label}
-              </div>
-
-              {node.sublabel && (
                 <div
                   style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: dim.w < 235 ? 16 : 18,
-                    fontWeight: 700,
-                    color: palette.main,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
                     backgroundColor: palette.softBg,
-                    padding: "4px 11px",
-                    borderRadius: 8,
+                    border: isDangerFocus ? `1.5px solid ${palette.main}` : "none",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <IconComponent size={23} color={palette.main} strokeWidth={2.2} />
+                </div>
+
+                <div
+                  style={{
+                    fontFamily: FONT_HEADLINE,
+                    fontSize: dim.w < 235 ? 23 : 26,
+                    fontWeight: 800,
+                    color: tokens.text,
+                    lineHeight: 1.12,
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {node.sublabel}
+                  {node.label}
                 </div>
-              )}
-            </div>
-          );
-        })}
 
-        {/* Crisp Single-Line Editorial Metric Footer */}
+                {node.sublabel && (
+                  <div
+                    style={{
+                      fontFamily: FONT_MONO,
+                      fontSize: dim.w < 235 ? 16 : 18,
+                      fontWeight: 700,
+                      color: palette.main,
+                      backgroundColor: palette.softBg,
+                      padding: "4px 12px",
+                      borderRadius: 8,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {node.sublabel}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Crisp Single-Line Editorial Metric Footer (outside camera zoom so it stays anchored) */}
         {data.metric && (
           <div
             style={{
               position: "absolute",
-              bottom: 28,
+              bottom: 26,
               left: "50%",
-              transform: `translateX(-50%) translateY(${interpolate(metricSpring, [0, 1], [18, 0])}px) scale(${interpolate(metricSpring, [0, 1], [0.95, 1])})`,
+              transform: `translateX(calc(-50% + ${!hasOverloaded && data.metric.tone === "danger" ? shakeOffset : 0}px)) translateY(${interpolate(metricSpring, [0, 1], [18, 0])}px) scale(${interpolate(metricSpring, [0, 1], [0.95, 1])})`,
               opacity: metricSpring,
               backgroundColor: tokens.surface,
               border: `1.5px solid ${getTonePalette(data.metric.tone, preset).border}`,

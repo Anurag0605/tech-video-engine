@@ -93,6 +93,18 @@ export const VALID_SCENE_TYPES = new Set([
 export const MIN_TARGET_DURATION_SEC = 45;
 export const MAX_TARGET_DURATION_SEC = 70;
 
+export const BANNED_CLICHES = [
+  "in today's video",
+  "let's dive in",
+  "game-changer",
+  "game changer",
+  "revolutionize",
+  "seamless",
+  "in conclusion",
+  "welcome back",
+  "today we will learn",
+];
+
 export function countWords(text) {
   return String(text || "")
     .trim()
@@ -145,6 +157,12 @@ export function validateScript(script) {
         errors.push(`${prefix}: missing non-empty narration`);
       } else {
         totalWords += countWords(scene.narration);
+        const lowerNarr = scene.narration.toLowerCase();
+        for (const cliche of BANNED_CLICHES) {
+          if (lowerNarr.includes(cliche)) {
+            warnings.push(`${prefix}: narration uses banned AI cliché "${cliche}"`);
+          }
+        }
       }
 
       switch (scene.type) {

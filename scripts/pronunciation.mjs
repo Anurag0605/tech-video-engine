@@ -243,6 +243,13 @@ export const CASE_INSENSITIVE_PRONUNCIATIONS = {
   "React.js": "React J S",
   "Express.js": "Express J S",
 
+  // Unit & throughput abbreviations
+  ms: "milliseconds",
+  "µs": "microseconds",
+  "req/s": "requests per second",
+  "MB/s": "megabytes per second",
+  "GB/s": "gigabytes per second",
+
   // HTTP Status Codes
   "502": "five oh two",
   "503": "five oh three",
@@ -372,6 +379,45 @@ export function prepareSpeechText(narration, customPronunciations = {}) {
   void ciRegex;
 
   return { spokenText, replacements };
+}
+
+/**
+ * Scan narration text for any ALL-CAPS acronyms (3–6 chars) not covered by our
+ * pronunciation lexicon or custom overrides, so they can be surfaced in the
+ * daily proposal email before rendering.
+ */
+export function findUnmappedAcronyms(narration, customPronunciations = {}) {
+  const known = new Set([
+    ...Object.keys(CASE_SENSITIVE_PRONUNCIATIONS),
+    ...Object.keys(CASE_INSENSITIVE_PRONUNCIATIONS).map((k) => k.toUpperCase()),
+    ...Object.keys(customPronunciations || {}).map((k) => k.toUpperCase()),
+    "THE",
+    "AND",
+    "FOR",
+    "NOT",
+    "BUT",
+    "YOU",
+    "ARE",
+    "WHY",
+    "HOW",
+    "RAM",
+    "ROM",
+    "CAP",
+    "ACID",
+    "BASE",
+    "CRUD",
+    "REST",
+    "HTTP",
+    "HTTPS",
+  ]);
+  const matches = String(narration || "").match(/\b[A-Z]{3,6}s?\b/g) || [];
+  const unknown = new Set();
+  for (const m of matches) {
+    if (known.has(m) || known.has(m.toUpperCase())) continue;
+    if (/^[A-Z]{2,5}s$/.test(m)) continue; // handled automatically by spellPluralAcronym
+    unknown.add(m);
+  }
+  return [...unknown];
 }
 
 /**
