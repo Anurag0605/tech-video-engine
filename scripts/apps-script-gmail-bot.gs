@@ -151,30 +151,34 @@ function handleVideoDelivery(data) {
  */
 function checkEmailReplies() {
   const props = PropertiesService.getScriptProperties();
-  const threads = GmailApp.search(`subject:"${SUBJECT_TAG}" newer_than:2d`);
+  const threads = GmailApp.search('subject:"StackTheory Daily" newer_than:2d');
 
   for (const thread of threads) {
     const messages = thread.getMessages();
     const lastMsg = messages[messages.length - 1];
     const msgId = lastMsg.getId();
 
-    // Skip if already processed or if it's the bot's own automated message
     if (props.getProperty("seen_" + msgId)) continue;
-    const rawBody = lastMsg.getPlainBody().trim();
-    if (
-      rawBody.includes("REPLY TO THIS EMAIL WITH ONE OF:") ||
-      rawBody.includes("Your @stacktheory video is rendered")
-    ) {
-      continue;
-    }
 
-    // Extract only the user's top reply line(s), ignoring quoted email history
+    // Strip quoted email history FIRST (Gmail quotes the bot's original email in replies!)
+    const rawBody = lastMsg.getPlainBody().trim();
     const cleanReply = rawBody
-      .split(/\r?\nOn .* wrote:/i)[0]
+      .split(/\r?\nOn [\s\S]*?wrote:/i)[0]
+      .split(/\r?\n-+\s*Original Message/i)[0]
       .split(/\r?\n>+/)[0]
       .trim();
 
     if (!cleanReply) continue;
+
+    // Skip if the top (unquoted) message itself is from the bot
+    if (
+      cleanReply.includes("REPLY TO THIS EMAIL WITH ONE OF:") ||
+      cleanReply.includes("New @stacktheory video proposal is ready!") ||
+      cleanReply.includes("Your @stacktheory video is rendered") ||
+      cleanReply.includes("Got it! Triggered")
+    ) {
+      continue;
+    }
 
     const upper = cleanReply.toUpperCase();
     let mode = "custom";
@@ -188,9 +192,11 @@ function checkEmailReplies() {
       prompt = "";
     }
 
-    triggerGitHubWorkflow(mode, prompt, thread.getId());
-    props.setProperty("seen_" + msgId, "1");
-    lastMsg.markRead();
+    const ok = triggerGitHubWorkflow(mode, prompt, thread.getId());
+    if (ok) {
+      props.setProperty("seen_" + msgId, "1");
+      lastMsg.markRead();
+    }
   }
 }
 
@@ -216,7 +222,9 @@ function triggerGitHubWorkflow(mode, prompt, threadId) {
     muteHttpExceptions: true,
   });
 
-  Logger.log("GitHub dispatch (" + mode + ") -> HTTP " + res.getResponseCode());
+  const code = res.getResponseCode();
+  Logger.log("GitHub dispatch (" + mode + ") -> HTTP " + code + " " + res.getContentText());
+  return code >= 200 && code < 300;
 }
 
 function getOrCreateFolder(name) {
