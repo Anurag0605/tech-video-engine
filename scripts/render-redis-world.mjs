@@ -11,7 +11,7 @@ import { prepareSpeechText } from "./pronunciation.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const FPS = 30;
-const BEAT_BREATH_SEC = 0.28; // Clean breathing pause between beats — ZERO cut-off words!
+const BEAT_BREATH_SEC = 0.15; // Crisp breathing pause between beats — ZERO cut-off words!
 
 function findMediaBinary(name) {
   const archMap = {
@@ -94,51 +94,51 @@ function ensureSemanticSfx() {
 const BEATS = [
   {
     id: "hook",
-    speed: 1.24,
-    displayText: "Your database isn't slow. You're just asking it the same question over and over.",
-    speechSource: "Your database isn't slow. You're just asking it the same question over and over.",
+    speed: 1.32,
+    displayText: "Your database isn't slow. You're repeating yourself.",
+    speechSource: "Your database isn't slow. You're repeating yourself.",
   },
   {
     id: "problem",
-    speed: 1.24,
-    displayText: "Every click sends the exact same query to PostgreSQL on disk, so wait times climb past 480ms.",
-    speechSource: "Every click sends the exact same query to PostgreSQL on disk, so wait times climb past 480ms.",
+    speed: 1.32,
+    displayText: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms.",
+    speechSource: "Every click sends the same query to PostgreSQL on disk, pushing wait times to 480ms.",
   },
   {
     id: "fix",
-    speed: 1.24,
-    displayText: "Put Redis in RAM right next to your server. Repeat requests come back right away, and database load drops fast.",
-    speechSource: "Put Redis in RAM right next to your server. Repeat requests come back right away, and database load drops fast.",
+    speed: 1.32,
+    displayText: "Put Redis in RAM beside your server. Repeat reads return instantly, and database load drops.",
+    speechSource: "Put Redis in RAM beside your server. Repeat reads return instantly, and database load drops.",
   },
   {
     id: "one-request",
-    speed: 1.24,
-    displayText: "Watch one request: it checks Redis—MISS! So it reads PostgreSQL, saves the answer with a 60s TTL, and returns. Next request? HIT in 0.4ms—until the timer runs out and the key disappears.",
-    speechSource: "Watch one request: it checks Redis—MISS! So it reads PostgreSQL, saves the answer with a sixty second TTL, and returns. Next request? HIT in 0.4ms—until the timer runs out and the key disappears.",
+    speed: 1.32,
+    displayText: "First request checks Redis—MISS! It reads PostgreSQL and saves the key with a 60s TTL. Next request? HIT in 0.4ms—until the TTL ends.",
+    speechSource: "First request checks Redis—MISS! It reads PostgreSQL and saves the key with a sixty second TTL. Next request? HIT in 0.4ms—until the TTL ends.",
   },
   {
     id: "proof",
-    speed: 1.24,
-    displayText: "Look at the speed gap: disk reads take around 480ms, while RAM cache takes 0.4ms—about 1,000× faster.",
-    speechSource: "Look at the speed gap: disk reads take around 480ms, while RAM cache takes 0.4ms—about 1,000× faster.",
+    speed: 1.32,
+    displayText: "Disk takes 480ms. RAM cache takes 0.4ms—about 1,000× faster.",
+    speechSource: "Disk takes 480ms. RAM cache takes 0.4ms—about 1,000× faster.",
   },
   {
     id: "code",
-    speed: 1.2,
-    displayText: "In code, it's five simple lines: check redis.get() first. If it's missing, read PostgreSQL, then save it with redis.set() for 60 seconds.",
-    speechSource: "In code, it's five simple lines: check Redis dot get first. If it's missing, read PostgreSQL, then save it with Redis dot set for sixty seconds.",
+    speed: 1.28,
+    displayText: "Five lines of code: check redis.get() first. On a miss, read PostgreSQL and call redis.set() for 60s.",
+    speechSource: "Five lines of code: check Redis dot get first. On a miss, read PostgreSQL and call Redis dot set for sixty seconds.",
   },
   {
     id: "gotcha",
-    speed: 1.22,
-    displayText: "Always keep the real data in your database. If Redis restarts, cached data in RAM can be lost.",
-    speechSource: "Always keep the real data in your database. If Redis restarts, cached data in RAM can be lost.",
+    speed: 1.3,
+    displayText: "Keep the real data in your database. If Redis restarts, RAM data can be lost.",
+    speechSource: "Keep the real data in your database. If Redis restarts, RAM data can be lost.",
   },
   {
     id: "quiz",
-    speed: 1.24,
-    displayText: "Quick quiz: a user changes their name, but still sees the old one for 60s. What's the best fix? A, B, or C!",
-    speechSource: "Quick quiz: a user changes their name, but still sees the old one for sixty seconds. What's the best fix? A, B, or C!",
+    speed: 1.32,
+    displayText: "Quiz: a user changes their name, but sees the old one for 60s. Best fix? A, B, or C!",
+    speechSource: "Quiz: a user changes their name, but sees the old one for sixty seconds. Best fix? A, B, or C!",
   },
 ];
 
@@ -231,7 +231,7 @@ async function main() {
     }
 
     // Audio-driven window: full audio duration + clean 0.28s breathing gap (zero clipping!)
-    const extraHoldSec = beat.id === "quiz" ? 1.2 : BEAT_BREATH_SEC;
+    const extraHoldSec = beat.id === "quiz" ? 0.55 : BEAT_BREATH_SEC;
     const durationInFrames = Math.ceil((res.durationSec + extraHoldSec) * FPS);
     const startFrame = cursorFrames;
     const endFrame = cursorFrames + durationInFrames;
