@@ -151,7 +151,7 @@ function handleVideoDelivery(data) {
  */
 function checkEmailReplies() {
   const props = PropertiesService.getScriptProperties();
-  const threads = GmailApp.search(`subject:"${SUBJECT_TAG}" is:unread newer_than:2d`);
+  const threads = GmailApp.search(`subject:"${SUBJECT_TAG}" newer_than:2d`);
 
   for (const thread of threads) {
     const messages = thread.getMessages();

@@ -51,13 +51,45 @@ function stripJsonFences(text) {
     .trim();
 }
 
+async function discoverLiveFlashModels() {
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent") &&
+          /gemini/i.test(m.name) &&
+          /flash/i.test(m.name) &&
+          !/tts|audio|image|embedding|vision|live/i.test(m.name)
+      )
+      .map((m) => m.name.replace(/^models\//, ""))
+      .sort()
+      .reverse();
+    return models;
+  } catch {
+    return [];
+  }
+}
+
 async function callGemini(systemPrompt, userPrompt) {
   if (!GEMINI_API_KEY) {
     throw new Error("Missing GEMINI_API_KEY environment variable.");
   }
 
+  const tried = new Set();
+  const queue = [...GEMINI_MODELS];
+  let discovered = false;
   let lastErr;
-  for (const model of GEMINI_MODELS) {
+
+  while (queue.length > 0) {
+    const model = queue.shift();
+    if (!model || tried.has(model)) continue;
+    tried.add(model);
+
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
     const res = await fetch(url, {
@@ -77,6 +109,14 @@ async function callGemini(systemPrompt, userPrompt) {
       const errBody = await res.text();
       console.warn(`   ⚠️  Model "${model}" unavailable (HTTP ${res.status}), trying next fallback...`);
       lastErr = new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 300)}`);
+      if (!discovered && queue.length === 0) {
+        discovered = true;
+        const live = await discoverLiveFlashModels();
+        if (live.length > 0) {
+          console.log(`   🔎 Discovered live models for this key: ${live.slice(0, 4).join(", ")}`);
+          queue.push(...live);
+        }
+      }
       continue;
     }
 
@@ -90,6 +130,7 @@ async function callGemini(systemPrompt, userPrompt) {
     if (!text) {
       throw new Error(`Gemini (${model}) returned empty content: ${JSON.stringify(data).slice(0, 300)}`);
     }
+    console.log(`   ✓ Succeeded with model: ${model}`);
     return stripJsonFences(text);
   }
 
