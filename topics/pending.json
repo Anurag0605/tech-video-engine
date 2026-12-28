@@ -4,7 +4,7 @@
   "category": "System Design",
   "complexity": "medium",
   "learningObjective": "Understand how Token Bucket and Leaky Bucket handle traffic bursts differently, why naive Redis counters fail under concurrency, and when to pick each algorithm.",
-  "channelHandle": "@stacktheory",
+  "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "obsidian-blueprint",
   "voice": "en-US-BrianNeural",
@@ -21,7 +21,7 @@
   ],
   "social": {
     "youtubeTitle": "Why Your Rate Limiter Drops Valid Traffic (Token vs Leaky Bucket) #systemdesign",
-    "youtubeDescription": "A 50-second breakdown of how Token Bucket and Leaky Bucket handle bursts, why naive Redis counters break under race conditions, and the exact Lua script production gateways use. Follow @stacktheory.",
+    "youtubeDescription": "A 50-second breakdown of how Token Bucket and Leaky Bucket handle bursts, why naive Redis counters break under race conditions, and the exact Lua script production gateways use. Follow @_stacktheory.",
     "thumbnailText": "TOKEN VS LEAKY",
     "coverHeadline": "Rate Limiting Architecture",
     "alternativeHooks": [

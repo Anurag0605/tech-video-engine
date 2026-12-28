@@ -114,7 +114,7 @@ test("buildSrt produces valid SRT timestamp blocks", () => {
 });
 
 test("resolveVisualPreset picks varied presets and respects explicit choices", () => {
-  assert.equal(DEFAULT_BRAND_HANDLE, "@stacktheory");
+  assert.equal(DEFAULT_BRAND_HANDLE, "@_stacktheory");
   assert.ok(ALL_PRESET_NAMES.length >= 5);
 
   // Explicit preset respected

@@ -4,7 +4,7 @@
   "category": "System Design",
   "complexity": "simple",
   "learningObjective": "Understand why reading from Redis in RAM is orders of magnitude faster than hitting disk, how cache-aside works step by step, and the classic stale-cache gotcha.",
-  "channelHandle": "@stacktheory",
+  "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "obsidian-blueprint",
   "voice": "en-US-BrianNeural",
@@ -21,7 +21,7 @@
   ],
   "social": {
     "youtubeTitle": "Why Redis Makes Apps 1,000× Faster (Explained in 50s) #systemdesign",
-    "youtubeDescription": "Every time a user loads a page, hitting your disk database wastes hundreds of milliseconds. Here is how Redis in-memory caching, cache-aside, and TTL cut response times from 480ms to under 1ms—plus the #1 bug beginners hit. Follow @stacktheory for daily system design breakdowns.",
+    "youtubeDescription": "Every time a user loads a page, hitting your disk database wastes hundreds of milliseconds. Here is how Redis in-memory caching, cache-aside, and TTL cut response times from 480ms to under 1ms—plus the #1 bug beginners hit. Follow @_stacktheory for daily system design breakdowns.",
     "thumbnailText": "480ms → 0.4ms",
     "coverHeadline": "How Redis Actually Works",
     "alternativeHooks": [

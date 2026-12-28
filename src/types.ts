@@ -295,7 +295,7 @@ export interface RenderedVideoProps {
   resolvedPreset?: VisualPreset;
 }
 
-export const DEFAULT_BRAND_HANDLE = "@stacktheory";
+export const DEFAULT_BRAND_HANDLE = "@_stacktheory";
 
 export const COMPLEXITY_PROFILES: Record<
   Complexity,

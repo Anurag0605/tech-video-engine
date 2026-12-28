@@ -4,7 +4,7 @@
   "category": "System Design",
   "complexity": "medium",
   "learningObjective": "Understand how L7 load balancers terminate TLS, isolate unhealthy nodes, pick least-connections over round robin, and prevent deploy-time latency spikes.",
-  "channelHandle": "@stacktheory",
+  "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "obsidian-blueprint",
   "voice": "en-US-BrianNeural",
@@ -20,7 +20,7 @@
   ],
   "social": {
     "youtubeTitle": "How Load Balancers Actually Route Traffic at Scale #systemdesign",
-    "youtubeDescription": "A 55-second engineering breakdown of how L7 load balancers terminate TLS, run health probes, route with least_conn, and isolate dying servers before users see a 502. Follow @stacktheory for daily system design breakdowns.",
+    "youtubeDescription": "A 55-second engineering breakdown of how L7 load balancers terminate TLS, run health probes, route with least_conn, and isolate dying servers before users see a 502. Follow @_stacktheory for daily system design breakdowns.",
     "thumbnailText": "Stop Crashing Servers",
     "coverHeadline": "How Load Balancers Route Traffic",
     "alternativeHooks": [

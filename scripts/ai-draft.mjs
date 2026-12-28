@@ -257,7 +257,7 @@ async function main() {
     ].join("\n");
   } else {
     userPrompt = [
-      `Pick ONE fresh, high-engagement, viral-worthy engineering topic for @stacktheory (System Design, Backend, Databases, Distributed Systems, AI Infrastructure, or Networking).`,
+      `Pick ONE fresh, high-engagement, viral-worthy engineering topic for @_stacktheory (System Design, Backend, Databases, Distributed Systems, AI Infrastructure, or Networking).`,
       `DO NOT repeat any of these previous or rejected topics:`,
       pastTopics.map((t) => `- ${t}`).join("\n") || "(none)",
       ``,
@@ -287,9 +287,9 @@ async function main() {
       continue;
     }
 
-    // Enforce safe slug & consistent @stacktheory branding
+    // Enforce safe slug & consistent @_stacktheory branding
     parsed.id = sanitizeSlug(parsed.id || parsed.title);
-    parsed.channelHandle = "@stacktheory";
+    parsed.channelHandle = "@_stacktheory";
 
     const check = validateScript(parsed);
     if (check.ok) {
