@@ -180,7 +180,7 @@ test("prepareSpeechText rewrites tech terms for TTS and restoreDisplayWords pres
 
   assert.equal(
     spokenText,
-    "In Engine X, least connections and max fails stop five oh two errors on P ninety nine."
+    "In Engine Ex, least connections and max fails stop five oh two errors on P ninety nine."
   );
   assert.equal(replacements.length, 5);
 
@@ -210,7 +210,7 @@ test("prepareSpeechText handles plural acronyms, snake_case, Big-O, and leaves n
 
   assert.equal(
     spokenText,
-    "High-scale A P Eyes, C P Use, U R Els, R P Sees, and keepalive timeout stay fast in Big O of log N while the rest of us rest."
+    "High-scale Ay Pee Eyes, C P Use, You Are Ells, R P Sees, and keepalive timeout stay fast in Big O of log N while the rest of us rest."
   );
 
   // Simulate Edge TTS WordBoundary tokens and verify exact caption restoration
@@ -223,19 +223,25 @@ test("prepareSpeechText handles plural acronyms, snake_case, Big-O, and leaves n
   assert.equal(restored.map((w) => w.text).join(" "), narration);
 });
 
-test("prepareSpeechText pronounces Redis cleanly and ignores bad hyphenated overrides", () => {
-  const { spokenText, replacements } = prepareSpeechText("Redis and API stay fast.", {
-    Redis: "Red-iss",
-    API: "A-P-I",
-  });
-  assert.equal(spokenText, "Reddiss and A P I stay fast.");
+test("prepareSpeechText pronounces Redis, PostgreSQL, and attached ms cleanly while ignoring bad hyphenated overrides", () => {
+  const { spokenText, replacements } = prepareSpeechText(
+    "Redis beats PostgreSQL at 0.4ms vs 480ms for API calls.",
+    { Redis: "Red-iss", API: "A-P-I" }
+  );
+  assert.equal(
+    spokenText,
+    "Reddiss beats Post Gress Cue Ell at 0.4 milliseconds vs 480 milliseconds for Ay Pee Eye calls."
+  );
   const tokens = spokenText.split(/\s+/).map((text, idx) => ({
     text,
     startSec: idx * 0.2,
     endSec: idx * 0.2 + 0.18,
   }));
   const restored = restoreDisplayWords(tokens, replacements);
-  assert.equal(restored.map((w) => w.text).join(" "), "Redis and API stay fast.");
+  assert.equal(
+    restored.map((w) => w.text).join(" "),
+    "Redis beats PostgreSQL at 0.4ms vs 480ms for API calls."
+  );
 });
 
 test("prepareSpeechText supports per-topic custom pronunciations", () => {

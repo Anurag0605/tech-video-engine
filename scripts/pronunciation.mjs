@@ -60,26 +60,26 @@ export function spellPluralAcronym(acronym) {
  */
 export const CASE_SENSITIVE_PRONUNCIATIONS = {
   // Core Web, Networking & Cloud Acronyms
-  API: "A P I",
-  APIs: "A P Eyes",
-  SDK: "S D K",
-  SDKs: "S D Kays",
-  CLI: "C L I",
-  CLIs: "C L Eyes",
-  URI: "U R I",
-  URIs: "U R Eyes",
-  URL: "U R L",
-  URLs: "U R Els",
-  TCP: "T C P",
-  UDP: "U D P",
-  TLS: "T L S",
-  mTLS: "mutual T L S",
-  SSL: "S S L",
+  API: "Ay Pee Eye",
+  APIs: "Ay Pee Eyes",
+  SDK: "Ess Dee Kay",
+  SDKs: "Ess Dee Kays",
+  CLI: "See Ell Eye",
+  CLIs: "See Ell Eyes",
+  URI: "You Are Eye",
+  URIs: "You Are Eyes",
+  URL: "You Are Ell",
+  URLs: "You Are Ells",
+  TCP: "Tee See Pee",
+  UDP: "You Dee Pee",
+  TLS: "Tee Ell Ess",
+  mTLS: "mutual Tee Ell Ess",
+  SSL: "Ess Ess Ell",
   HTTP: "H T T P",
   HTTPS: "H T T P S",
-  DNS: "D N S",
-  CDN: "C D N",
-  CDNs: "C D Ens",
+  DNS: "Dee En Ess",
+  CDN: "See Dee En",
+  CDNs: "See Dee Ens",
   BGP: "B G P",
   VPC: "V P C",
   VPCs: "V P Sees",
@@ -110,8 +110,8 @@ export const CASE_SENSITIVE_PRONUNCIATIONS = {
   OS: "O S",
   IO: "I O",
   "I/O": "I O",
-  TTL: "T T L",
-  TTLs: "T T Els",
+  TTL: "Tee Tee Ell",
+  TTLs: "Tee Tee Ells",
   QPS: "Q P S",
   RPS: "R P S",
   SLA: "S L A",
@@ -192,11 +192,11 @@ export const CASE_SENSITIVE_PRONUNCIATIONS = {
  * and common config directives.
  */
 export const CASE_INSENSITIVE_PRONUNCIATIONS = {
-  NGINX: "Engine X",
+  NGINX: "Engine Ex",
   HAProxy: "H A Proxy",
   Traefik: "traffic",
-  gRPC: "G R P C",
-  WebRTC: "Web R T C",
+  gRPC: "Jee Are Pee See",
+  WebRTC: "Web Are Tee See",
   "HTTP/2": "H T T P 2",
   "HTTP/3": "H T T P 3",
   IPv4: "I P v 4",
@@ -206,10 +206,10 @@ export const CASE_INSENSITIVE_PRONUNCIATIONS = {
   // Databases & Queues
   Redis: "Reddiss",
   NoSQL: "No Sequel",
-  PostgreSQL: "Postgres Q L",
+  PostgreSQL: "Post Gress Cue Ell",
   MySQL: "My Sequel",
   SQLite: "Sequel Lite",
-  GraphQL: "Graph Q L",
+  GraphQL: "Graph Cue Ell",
   etcd: "et see dee",
   RabbitMQ: "Rabbit M Q",
   DynamoDB: "Dynamo D B",
@@ -263,10 +263,12 @@ export const CASE_INSENSITIVE_PRONUNCIATIONS = {
   "302": "three oh two",
 
   // Multipliers
-  "10x": "ten X",
-  "10×": "ten X",
-  "100x": "one hundred X",
-  "100×": "one hundred X",
+  "10x": "ten times",
+  "10×": "ten times",
+  "100x": "one hundred times",
+  "100×": "one hundred times",
+  "1000x": "one thousand times",
+  "1,000×": "one thousand times",
 
   // Specific config directives where expansion is clearer than splitting
   least_conn: "least connections",
@@ -327,6 +329,7 @@ export function prepareSpeechText(narration, customPronunciations = {}) {
   const allMatchRegex = new RegExp(
     `(?<![A-Za-z0-9_])(?:` +
       `${uniqueExplicit.map(escapeRegex).join("|")}` +
+      `|\\d+(?:\\.\\d+)?(?:ms|µs)` +
       `|[A-Z]{2,5}s` +
       `|[a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+` +
       `)(?![A-Za-z0-9_])`,
@@ -360,6 +363,15 @@ export function prepareSpeechText(narration, customPronunciations = {}) {
     if (ciLower.has(lower)) {
       const spoken = ciLower.get(lower);
       replacements.push({ display: matched, spokenTokens: spoken.trim().split(/\s+/).filter(Boolean) });
+      return spoken;
+    }
+
+    // 3b. Attached time units (e.g. "480ms" -> "480 milliseconds", "0.4ms" -> "0.4 milliseconds")
+    const unitMatch = matched.match(/^(\d+(?:\.\d+)?)(ms|µs)$/i);
+    if (unitMatch) {
+      const unitWord = unitMatch[2].toLowerCase() === "ms" ? "milliseconds" : "microseconds";
+      const spoken = `${unitMatch[1]} ${unitWord}`;
+      replacements.push({ display: matched, spokenTokens: spoken.split(/\s+/) });
       return spoken;
     }
 

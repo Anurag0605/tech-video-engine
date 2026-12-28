@@ -29,10 +29,10 @@ const FPS = 30;
 const MIN_AUDIO_BYTES = 2048;
 
 const FALLBACK_VOICES = [
+  "en-US-BrianMultilingualNeural",
   "en-US-BrianNeural",
+  "en-US-EmmaMultilingualNeural",
   "en-US-AndrewNeural",
-  "en-US-AvaNeural",
-  "en-GB-RyanNeural",
 ];
 
 /**
@@ -42,17 +42,18 @@ const FALLBACK_VOICES = [
 function getSceneProsody(sceneType) {
   switch (sceneType) {
     case "hook":
-      return { rate: "+12%", pitch: "+3Hz" };
+      return { rate: "+11%", pitch: "+4Hz" };
     case "compare":
     case "metric-spotlight":
-      return { rate: "+10%", pitch: "+2Hz" };
+    case "annotated-chart":
+      return { rate: "+9%", pitch: "+3Hz" };
     case "code":
-      return { rate: "+7%", pitch: "+0Hz" };
+      return { rate: "+6%", pitch: "+1Hz" };
     case "interview-hook":
     case "outro":
-      return { rate: "+11%", pitch: "+3Hz" };
+      return { rate: "+10%", pitch: "+4Hz" };
     default:
-      return { rate: "+9%", pitch: "+1Hz" };
+      return { rate: "+8%", pitch: "+2Hz" };
   }
 }
 
@@ -500,7 +501,7 @@ async function main() {
     process.exit(1);
   }
 
-  const voice = script.voice || "en-US-BrianNeural";
+  const voice = script.voice || "en-US-BrianMultilingualNeural";
   const slug = script.id || path.basename(topicPath, ".json");
   const complexity = script.complexity || "medium";
   const profile = COMPLEXITY_PROFILES[complexity] || COMPLEXITY_PROFILES.medium;

@@ -78,7 +78,7 @@ Output ONLY a single valid JSON object (no markdown fences, no commentary) match
   "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "auto",
-  "voice": "en-US-BrianNeural",
+  "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": ["term1", "term2", "term3", "term4", "term5", "term6"],
   "social": {

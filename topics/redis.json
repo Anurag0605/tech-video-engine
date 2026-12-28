@@ -7,7 +7,7 @@
   "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "obsidian-blueprint",
-  "voice": "en-US-BrianNeural",
+  "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": [
     "Redis",
@@ -223,7 +223,7 @@
         }
       ],
       "cta": "Drop A, B, or C — answer in pinned comment",
-      "narration": "Quick question! You add Redis and your app is a hundred x faster. Then a user updates their profile, but still sees their old name. Why? Drop A, B, or C — check the pinned comment to see if you got it."
+      "narration": "Quick question! You add Redis and your app is a hundred times faster. Then a user updates their profile—but still sees their old name. Why? Drop A, B, or C, and check the pinned comment to see if you got it."
     }
   ]
 }
