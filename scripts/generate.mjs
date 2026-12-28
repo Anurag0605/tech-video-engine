@@ -35,6 +35,71 @@ const FALLBACK_VOICES = [
   "en-US-AndrewNeural",
 ];
 
+let cachedKokoroModel = null;
+
+async function getKokoroModel() {
+  if (!cachedKokoroModel) {
+    const { KokoroTTS } = await import("kokoro-js");
+    cachedKokoroModel = await KokoroTTS.from_pretrained(
+      "onnx-community/Kokoro-82M-v1.0-ONNX",
+      { dtype: "q8", device: "cpu" }
+    );
+  }
+  return cachedKokoroModel;
+}
+
+function getKokoroSpeed(sceneType) {
+  switch (sceneType) {
+    case "hook":
+      return 1.24;
+    case "interview-hook":
+    case "outro":
+      return 1.22;
+    case "compare":
+    case "annotated-chart":
+    case "metric-spotlight":
+      return 1.2;
+    case "code":
+      return 1.14;
+    default:
+      return 1.18;
+  }
+}
+
+/**
+ * Unlimited free hyper-realistic local neural TTS via Kokoro-82M (ONNX CPU).
+ * Saves WAV -> converts to high-bitrate MP3 via bundled ffmpeg.
+ */
+async function tryKokoroTTS(spokenText, displayText, outAbsPath, sceneType) {
+  const voice = process.env.KOKORO_VOICE || "am_michael";
+  const speed = getKokoroSpeed(sceneType);
+  const tts = await getKokoroModel();
+  const tmpWav = outAbsPath.replace(/\.mp3$/i, ".kokoro.wav");
+  try {
+    const audio = await tts.generate(spokenText, { voice, speed });
+    await audio.save(tmpWav);
+    execFileSync(
+      FFMPEG_BIN,
+      ["-y", "-i", tmpWav, "-c:a", "libmp3lame", "-b:a", "192k", outAbsPath],
+      { stdio: "ignore", timeout: 25000, env: getMediaEnv(FFMPEG_BIN) }
+    );
+    const stats = fs.statSync(outAbsPath);
+    if (stats.size < MIN_AUDIO_BYTES) {
+      throw new Error(`Kokoro produced empty MP3 (${stats.size} bytes)`);
+    }
+    const probe = probeMediaInfo(outAbsPath);
+    const durationSec =
+      probe.ok && probe.durationSec > 0.5 ? probe.durationSec : stats.size / 24000;
+    return {
+      provider: `kokoro-82m (${voice})`,
+      durationSec,
+      words: sanitizeWordTimings(estimateWordTimings(displayText, 0, durationSec)),
+    };
+  } finally {
+    fs.rmSync(tmpWav, { force: true });
+  }
+}
+
 /**
  * Dynamic scene-aware prosody so voice delivery sounds like an engaging
  * tech creator rather than a flat, monotonous narrator.
@@ -416,24 +481,42 @@ async function synthesizeSceneReliable(
   sceneType = "default"
 ) {
   const { spokenText, replacements } = prepareSpeechText(displayText, customPronunciations);
-  const provider = (process.env.TTS_PROVIDER || "edge").toLowerCase();
+  const provider = (process.env.TTS_PROVIDER || "auto").toLowerCase();
 
-  if (provider === "elevenlabs" && process.env.ELEVENLABS_API_KEY) {
+  // Tier 1: ElevenLabs (if ELEVENLABS_API_KEY is configured and not bypassed)
+  if (
+    (provider === "auto" || provider === "elevenlabs") &&
+    process.env.ELEVENLABS_API_KEY
+  ) {
     try {
       const res = await tryElevenLabsTTS(spokenText, displayText, outAbsPath);
       return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
     } catch (err) {
-      process.stdout.write(`[elevenlabs fallback: ${err.message.slice(0, 40)}] `);
+      process.stdout.write(`[elevenlabs->fallback] `);
     }
-  } else if (provider === "openai" && process.env.OPENAI_API_KEY) {
+  }
+
+  // Optional OpenAI TTS if explicitly chosen
+  if (provider === "openai" && process.env.OPENAI_API_KEY) {
     try {
       const res = await tryOpenAITTS(spokenText, displayText, outAbsPath, sceneType);
       return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
     } catch (err) {
-      process.stdout.write(`[openai fallback: ${err.message.slice(0, 40)}] `);
+      process.stdout.write(`[openai->fallback] `);
     }
   }
 
+  // Tier 2: Unlimited free hyper-realistic Kokoro-82M (ONNX CPU)
+  if (provider === "auto" || provider === "kokoro" || provider === "elevenlabs") {
+    try {
+      const res = await tryKokoroTTS(spokenText, displayText, outAbsPath, sceneType);
+      return { ...res, audioFile: relPublicPath, absAudioPath: outAbsPath };
+    } catch (err) {
+      process.stdout.write(`[kokoro->edge] `);
+    }
+  }
+
+  // Tier 3: Microsoft Edge Neural TTS (5 attempts across 3 voices) -> Offline macOS say
   const secondaryVoice =
     FALLBACK_VOICES.find((v) => v !== primaryVoice) || "en-US-AndrewNeural";
   const tertiaryVoice =
@@ -537,7 +620,8 @@ async function main() {
       voice,
       absPath,
       relPublicPath,
-      prosody
+      prosody,
+      scene.type
     );
     console.log(`${result.durationSec.toFixed(2)}s [${result.provider}]`);
 

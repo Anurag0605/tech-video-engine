@@ -39,6 +39,9 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       APPS_SCRIPT_WEBHOOK_URL: ${{ secrets.APPS_SCRIPT_WEBHOOK_URL }}
       WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+      TTS_PROVIDER: ${{ secrets.TTS_PROVIDER || 'auto' }}
       ACTION_MODE: ${{ github.event.client_payload.mode || github.event.inputs.mode || 'propose' }}
       CUSTOM_PROMPT: ${{ github.event.client_payload.prompt || github.event.inputs.custom_prompt || '' }}
       GMAIL_THREAD_ID: ${{ github.event.client_payload.threadId || '' }}
@@ -98,6 +101,13 @@ jobs:
             echo "❌ No topics/pending.json found to approve. Run mode=propose first."
             exit 1
           fi
+
+      - name: Cache Kokoro-82M neural voice model
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kokoro-82m-onnx-v1
 
       - name: Ensure Remotion Chrome Headless Shell
         if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
