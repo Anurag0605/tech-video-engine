@@ -1,219 +1,229 @@
 {
   "id": "redis-cache-explained",
-  "title": "Why Redis is 100x Faster",
+  "title": "Why Redis Makes Apps 1,000× Faster",
   "category": "System Design",
-  "learningObjective": "Understand why in-memory caching removes database disk bottlenecks and why cache invalidation is the real engineering trade-off.",
-  "channelHandle": "@sysdesign.45s",
-  "theme": "light",
-  "voice": "en-US-AndrewNeural",
+  "complexity": "simple",
+  "learningObjective": "Understand why reading from Redis in RAM is orders of magnitude faster than hitting disk, how cache-aside works step by step, and the classic stale-cache gotcha.",
+  "channelHandle": "@stacktheory",
+  "theme": "dark",
+  "visualPreset": "obsidian-blueprint",
+  "voice": "en-US-BrianNeural",
+  "pronunciations": {},
   "keywords": [
-    "servers",
-    "database",
-    "disk",
     "Redis",
     "RAM",
-    "millisecond",
-    "invalidate",
+    "disk",
+    "PostgreSQL",
+    "cache",
     "TTL",
-    "fast",
-    "correct"
+    "0.4ms",
+    "invalidation"
   ],
   "social": {
-    "youtubeTitle": "Why Redis Cuts Latency 100x (And Its Hidden Trap) #systemdesign",
-    "youtubeDescription": "Adding more application servers won't fix a disk-bound database. Learn how Redis serves hot reads from RAM in under a millisecond—and how cache invalidation and TTL prevent stale data in production.",
+    "youtubeTitle": "Why Redis Makes Apps 1,000× Faster (Explained in 50s) #systemdesign",
+    "youtubeDescription": "Every time a user loads a page, hitting your disk database wastes hundreds of milliseconds. Here is how Redis in-memory caching, cache-aside, and TTL cut response times from 480ms to under 1ms—plus the #1 bug beginners hit. Follow @stacktheory for daily system design breakdowns.",
     "thumbnailText": "480ms → 0.4ms",
-    "coverHeadline": "Why Redis Is 100x Faster",
+    "coverHeadline": "How Redis Actually Works",
     "alternativeHooks": [
-      "Your database can be healthy and still bring down your entire app.",
-      "Adding ten more servers won't fix a slow database.",
-      "Why do high-scale systems put RAM in front of PostgreSQL?"
+      "Your database isn't slow—you're asking it the same question a thousand times.",
+      "How one line of Redis turns a 480ms query into 0.4ms.",
+      "Why every high-scale backend puts Redis in front of its database."
     ],
-    "caption": "Scaling your API servers won't save a disk-bound database. Here is how Redis cuts read latency to under a millisecond—and the cache invalidation trade-off interviewers always ask about.",
+    "caption": "Your database isn't slow—you're just making it answer the exact same question over and over from disk. Put Redis in RAM in front of it, and latency drops from 480ms to under 1ms.\n\nQuick Check: You add Redis and your app is 100× faster. A user updates their profile—why do they still see their old name?\nA) Redis crashed\nB) Stale cache (no invalidation)\nC) Database is locked\n\nDrop A, B, or C below — full explanation is in the pinned comment!",
+    "pinnedComment": "Answer: B — Stale cache (missing cache invalidation)! When a user updates their profile in PostgreSQL, Redis still holds the old copy in RAM until the TTL expires—unless you explicitly delete or update that key on write. That's why Phil Karlton famously called cache invalidation one of the two hardest problems in computer science. Interview tip: always mention Write-Through or Delete-on-Write + a safety TTL!",
+    "poll": {
+      "question": "What do you use Redis for most?",
+      "options": [
+        "API / DB Caching",
+        "User Sessions",
+        "Rate Limiting",
+        "Queues / Pub-Sub"
+      ]
+    },
     "hashtags": [
+      "#stacktheory",
       "#systemdesign",
       "#redis",
       "#backend",
       "#softwareengineering",
-      "#codinginterview",
-      "#distributedSystems"
+      "#codinginterview"
     ]
   },
   "scenes": [
     {
       "type": "hook",
-      "kicker": "System Design · 45s",
-      "headline": "Your app is slow. More servers won't fix it.",
-      "highlightWord": "slow.",
+      "variant": "stat-split",
+      "kicker": "System Design · StackTheory",
+      "headline": "Your database isn't slow. You're repeating yourself.",
+      "highlightWord": "repeating",
       "badge": {
-        "label": "DB Latency",
+        "label": "Disk Query Latency",
         "value": "480 ms",
         "tone": "danger"
       },
-      "narration": "Your app is slow, and adding more servers won't fix it."
+      "narration": "Your database is not slow—you are just asking it the exact same question from disk a thousand times a second."
     },
     {
       "type": "architecture",
-      "title": "The Database Bottleneck",
-      "subtitle": "Disk I/O cannot keep up with concurrent reads",
+      "title": "RAM vs Disk Path",
+      "subtitle": "Redis answers repeat reads straight from memory",
       "nodes": [
         {
           "id": "users",
-          "label": "10,000 Users",
-          "sublabel": "Read Requests",
+          "label": "Clients",
+          "sublabel": "10k req/s",
           "icon": "users",
-          "status": "accent",
+          "status": "neutral",
           "x": 50,
-          "y": 15
+          "y": 16
         },
         {
-          "id": "api",
-          "label": "API Servers",
-          "sublabel": "Scaled Out",
-          "icon": "server",
-          "status": "neutral",
+          "id": "redis",
+          "label": "Redis Cache",
+          "sublabel": "RAM · 0.4 ms",
+          "icon": "zap",
+          "status": "fast",
           "x": 50,
           "y": 43
         },
         {
           "id": "db",
           "label": "PostgreSQL",
-          "sublabel": "Disk I/O 99%",
+          "sublabel": "Disk · 480 ms",
           "icon": "database",
           "status": "overloaded",
           "x": 50,
-          "y": 71
+          "y": 70
         }
       ],
       "edges": [
         {
           "from": "users",
-          "to": "api",
-          "tone": "neutral",
-          "packetCount": 3,
-          "speed": "normal"
-        },
-        {
-          "from": "api",
-          "to": "db",
-          "label": "480ms",
-          "tone": "danger",
-          "packetCount": 3,
-          "speed": "slow"
-        }
-      ],
-      "metric": {
-        "label": "Bottleneck",
-        "value": "Disk Reads",
-        "tone": "danger"
-      },
-      "narration": "When ten thousand users request the same data at once, every server still hammers your disk-based database until it chokes."
-    },
-    {
-      "type": "architecture",
-      "title": "Enter Redis (In-Memory)",
-      "subtitle": "RAM reads skip disk I/O completely",
-      "nodes": [
-        {
-          "id": "api",
-          "label": "API Server",
-          "sublabel": "Check Cache First",
-          "icon": "server",
-          "status": "neutral",
-          "x": 50,
-          "y": 18
-        },
-        {
-          "id": "redis",
-          "label": "Redis Cache",
-          "sublabel": "In-Memory RAM",
-          "icon": "zap",
-          "status": "fast",
-          "x": 28,
-          "y": 56
-        },
-        {
-          "id": "db",
-          "label": "PostgreSQL",
-          "sublabel": "Fallback Only",
-          "icon": "database",
-          "status": "neutral",
-          "x": 74,
-          "y": 56
-        }
-      ],
-      "edges": [
-        {
-          "from": "api",
           "to": "redis",
-          "label": "0.4ms HIT",
+          "label": "Cache Hit",
           "tone": "fast",
+          "dashed": false,
           "packetCount": 3,
           "speed": "fast"
         },
         {
-          "from": "api",
+          "from": "redis",
           "to": "db",
-          "label": "Cache Miss",
-          "tone": "neutral",
+          "label": "Miss Only",
+          "tone": "danger",
           "dashed": true,
           "packetCount": 1,
           "speed": "slow"
         }
       ],
       "metric": {
-        "label": "Response Time",
+        "label": "Cache Hit Latency",
         "value": "0.4 ms",
         "tone": "fast"
       },
-      "narration": "Put Redis in front. Because Redis lives in RAM, repeated reads return in under a millisecond without ever touching your database."
+      "narration": "Put Redis in front of PostgreSQL. Because Redis lives in RAM instead of disk, repeat requests return in under one millisecond—while the slow database only handles misses."
     },
     {
-      "type": "compare",
-      "title": "The Interview Trap",
-      "top": {
-        "label": "PostgreSQL (Updated)",
-        "badge": "Price: $50",
-        "tone": "fast",
-        "barPercent": 100,
-        "points": [
-          "Source of truth just changed",
-          "Writes go directly to primary DB"
-        ]
+      "type": "timeline",
+      "title": "How Cache-Aside Works",
+      "subtitle": "Following one request step by step",
+      "steps": [
+        {
+          "step": "01",
+          "title": "Check Redis First",
+          "cue": "checks",
+          "detail": "Look up the key in memory. On a hit, return instantly.",
+          "tag": "0.4 ms",
+          "tone": "fast"
+        },
+        {
+          "step": "02",
+          "title": "Fallback on Miss",
+          "cue": "missing",
+          "detail": "If not cached yet, query PostgreSQL from disk once.",
+          "tag": "Disk",
+          "tone": "danger"
+        },
+        {
+          "step": "03",
+          "title": "Save With a TTL",
+          "cue": "saves",
+          "detail": "Store the result in Redis with an expiration timer.",
+          "tag": "60s TTL",
+          "tone": "accent"
+        }
+      ],
+      "narration": "Here is one request: your server checks Redis first. If the key is missing, it queries PostgreSQL once, then saves the result back into RAM with a sixty-second TTL."
+    },
+    {
+      "type": "annotated-chart",
+      "kicker": "Real-World Latency",
+      "title": "Under 10k Concurrent Users",
+      "yAxisLabel": "Latency",
+      "xAxisLabel": "Traffic Load",
+      "series": [
+        {
+          "label": "Database Only",
+          "tone": "danger",
+          "points": [18, 28, 45, 68, 86, 95, 98],
+          "annotation": "480 ms spike",
+          "annotationIndex": 5
+        },
+        {
+          "label": "With Redis Cache",
+          "tone": "fast",
+          "points": [4, 5, 5, 6, 6, 7, 7],
+          "annotation": "Flat 0.4 ms",
+          "annotationIndex": 4
+        }
+      ],
+      "takeawayBadge": {
+        "label": "Speedup",
+        "value": "Up to 1,000× Faster",
+        "tone": "fast"
       },
-      "bottom": {
-        "label": "Redis (Stale Cache)",
-        "badge": "Price: $40",
-        "tone": "danger",
-        "barPercent": 38,
-        "points": [
-          "Still serving outdated data to users",
-          "Fix: TTL expiry or Cache-Aside delete"
-        ]
-      },
-      "narration": "Here is the catch interviewers love. What if the price updates in your database while Redis still serves the old value? You must invalidate the cache or set a strict TTL."
+      "narration": "As traffic climbs, direct disk queries spike past four hundred milliseconds, while cached reads stay completely flat. Just never use Redis as your only database—RAM disappears on a crash."
     },
     {
       "type": "code",
-      "title": "Cache-Aside Pattern",
-      "filename": "getProduct.ts",
+      "title": "Production Cache-Aside",
+      "filename": "userService.ts",
       "lines": [
         "const cached = await redis.get(key);",
         "if (cached) return JSON.parse(cached);",
-        "",
-        "const fresh = await db.products.find(id);",
-        "await redis.set(key, fresh, { EX: 60 });",
-        "return fresh;"
+        "const user = await db.findUser(id);",
+        "await redis.set(key, JSON.stringify(user), 'EX', 60);",
+        "return user;"
       ],
-      "highlightLines": [1, 2, 5],
-      "captionNote": "EX: 60 guarantees stale data expires in 60s",
-      "narration": "In production, check Redis first, fall back to the database on a miss, and always attach an expiration timer."
+      "highlightLines": [
+        1,
+        4
+      ],
+      "captionNote": "Always set an EX (TTL) so stale data never lives forever.",
+      "narration": "In code it is five lines: check redis dot get first, and on a miss, write it back with an explicit sixty-second expiration."
     },
     {
-      "type": "outro",
-      "punchline": "Redis makes systems fast. Invalidation makes them correct.",
-      "highlightWord": "correct.",
-      "cta": "Save this for your next system design interview",
-      "narration": "Remember this for interviews: Redis makes systems fast, but cache invalidation makes them correct."
+      "type": "interview-hook",
+      "takeaway": "Cache what repeats. Expire what changes.",
+      "highlightWord": "Expire",
+      "questionLabel": "TRICKY INTERVIEW QUESTION",
+      "question": "You add Redis and your app is 100× faster. A user updates their profile—why do they still see their old name?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Redis crashed"
+        },
+        {
+          "key": "B",
+          "text": "Stale cache (no invalidation)"
+        },
+        {
+          "key": "C",
+          "text": "Database is locked"
+        }
+      ],
+      "cta": "Drop A, B, or C — answer in pinned comment",
+      "narration": "Quick question! You add Redis and your app is a hundred x faster. Then a user updates their profile, but still sees their old name. Why? Drop A, B, or C — check the pinned comment to see if you got it."
     }
   ]
 }

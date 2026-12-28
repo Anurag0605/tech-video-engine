@@ -245,9 +245,16 @@ export const ArchitectureFlowScene: React.FC<ArchitectureFlowSceneProps> = ({
   };
 
   // Subtle directed camera push-in on the active focal cluster, pulling back near end
+  // Strictly monotonic keyframes so Remotion interpolate never throws on early cues
+  const camT1 = Math.min(0.6, Math.max(0.2, phase1Sec * 0.5));
+  const camT2 = Math.max(camT1 + 0.15, phase1Sec);
+  const camT3 = Math.max(camT2 + 0.15, phase2Sec);
+  const camT4 = Math.max(camT3 + 0.15, totalSec - 0.6);
+  const camT5 = Math.max(camT4 + 0.15, totalSec);
+
   const cameraScale = interpolate(
     currentSec,
-    [0, 0.8, phase1Sec, phase2Sec, Math.max(phase2Sec + 0.8, totalSec - 0.8), totalSec],
+    [0, camT1, camT2, camT3, camT4, camT5],
     [1.0, 1.03, 1.045, 1.05, 1.03, 1.0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
