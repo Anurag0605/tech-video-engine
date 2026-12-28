@@ -114,8 +114,25 @@ export function approvePronunciation(term, ipa, say, source = "user correction")
   return data[term];
 }
 
-// Supplemental respellings for Edge/respell mode (status codes, units, config keys, clean non-hyphenated respellings)
+// Supplemental respellings for Edge/Kokoro mode (word-pronounced ALL-CAPS acronyms, status codes, units, config keys)
 const EDGE_CLEAN_RESPELLINGS = {
+  // Word-pronounced ALL-CAPS acronyms (so Kokoro/Edge never spells them letter-by-letter!)
+  RAM: "ram",
+  ROM: "rom",
+  MISS: "miss",
+  HIT: "hit",
+  REST: "rest",
+  ACID: "acid",
+  CRUD: "crud",
+  RAG: "rag",
+  QUIC: "quick",
+  CORS: "cores",
+  NAT: "nat",
+  CAP: "cap",
+  BASE: "base",
+  SaaS: "sass",
+
+  // Core tech terms
   Redis: "Reddiss",
   PostgreSQL: "Post Gress Cue Ell",
   GraphQL: "Graph Cue Ell",

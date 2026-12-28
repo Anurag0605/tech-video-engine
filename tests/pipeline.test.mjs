@@ -368,9 +368,9 @@ test("prepareSpeechText emits native Kokoro IPA, ElevenLabs IPA, homograph sense
     "Put Redis in front of PostgreSQL, record logs in /etc/nginx."
   );
 
-  // kokoro-js uses clean respelling (since JS kokoro-js does not parse [word](/ipa/) markdown)
-  const kokoroJs = prepareSpeechText("Put Redis in front of PostgreSQL.", {}, { engine: "kokoro" });
-  assert.equal(kokoroJs.spokenText, "Put Reddiss in front of Post Gress Cue Ell.");
+  // kokoro-js uses clean respelling and pronounces word-acronyms (RAM, MISS, HIT) as whole words
+  const kokoroJs = prepareSpeechText("Put Redis in RAM for a HIT, not a MISS in PostgreSQL.", {}, { engine: "kokoro" });
+  assert.equal(kokoroJs.spokenText, "Put Reddiss in ram for a hit, not a miss in Post Gress Cue Ell.");
 
   const el = prepareSpeechText("Redis and {{record|noun}}.", {}, { engine: "elevenlabs" });
   assert.equal(el.spokenText, "/ˈrɛdɪs/ and /ˈrɛkərd/.");
