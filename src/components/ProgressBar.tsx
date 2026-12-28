@@ -62,17 +62,25 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           zIndex: 50,
         }}
       >
-        <span
-          style={{
-            fontFamily: FONT_MONO,
-            fontSize: 22,
-            fontWeight: 700,
-            color: tokens.textMuted,
-            letterSpacing: "0.02em",
-          }}
-        >
-          {handle || DEFAULT_BRAND_HANDLE}
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {/* Minimalist StackTheory 3-layer isometric "S" brand mark */}
+          <svg width={24} height={24} viewBox="0 0 32 32" fill="none">
+            <path d="M16 4L28 10L16 16L4 10L16 4Z" fill={tokens.text} />
+            <path d="M4 16L16 22L28 16L24 14L16 18L8 14L4 16Z" fill={tokens.accentPrimary} />
+            <path d="M4 22L16 28L28 22L24 20L16 24L8 20L4 22Z" fill={tokens.text} opacity={0.85} />
+          </svg>
+          <span
+            style={{
+              fontFamily: FONT_MONO,
+              fontSize: 22,
+              fontWeight: 700,
+              color: tokens.textMuted,
+              letterSpacing: "0.02em",
+            }}
+          >
+            {handle || DEFAULT_BRAND_HANDLE}
+          </span>
+        </div>
 
         {category && (
           <span

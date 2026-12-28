@@ -58,13 +58,13 @@ const KEYWORDS = new Set([
 const CONSTANTS = new Set(["KEYS", "ARGV", "HTTP", "HTTPS", "REDIS", "JSON", "ENV"]);
 
 export const SYNTAX_COLORS: Record<TokenKind, string> = {
-  plain: "#F2F0EA",
-  keyword: "#E28A62",
-  string: "#7FB8AA",
-  number: "#E2C282",
-  comment: "#7E858E",
-  fn: "#8AC4B6",
-  const: "#E2C282",
+  plain: "#F3F6FA",
+  keyword: "#60A5FA",
+  string: "#34D399",
+  number: "#FBBF24",
+  comment: "#6E7681",
+  fn: "#38BDF8",
+  const: "#F472B6",
 };
 
 /**
