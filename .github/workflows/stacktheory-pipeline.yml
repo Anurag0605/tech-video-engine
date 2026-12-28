@@ -1,0 +1,107 @@
+name: StackTheory Daily Video Pipeline
+
+on:
+  schedule:
+    # Runs every day at 9:00 AM IST (03:30 UTC)
+    - cron: "30 3 * * *"
+  repository_dispatch:
+    types: [stacktheory-action]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Action mode: propose | approve | reject | custom"
+        required: true
+        default: "propose"
+        type: choice
+        options:
+          - propose
+          - approve
+          - reject
+          - custom
+      custom_prompt:
+        description: "Custom topic or tweak (only used when mode=custom)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      APPS_SCRIPT_WEBHOOK_URL: ${{ secrets.APPS_SCRIPT_WEBHOOK_URL }}
+      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+      ACTION_MODE: ${{ github.event.client_payload.mode || github.event.inputs.mode || 'propose' }}
+      CUSTOM_PROMPT: ${{ github.event.client_payload.prompt || github.event.inputs.custom_prompt || '' }}
+      GMAIL_THREAD_ID: ${{ github.event.client_payload.threadId || '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      # ── MODE 1: PROPOSE or REJECT (Draft fresh topic & email for approval) ──
+      - name: Draft new daily topic with Gemini
+        if: env.ACTION_MODE == 'propose' || env.ACTION_MODE == 'reject'
+        run: node scripts/ai-draft.mjs propose
+
+      - name: Commit pending draft to repository
+        if: env.ACTION_MODE == 'propose' || env.ACTION_MODE == 'reject'
+        run: |
+          git config user.name "stacktheory-bot"
+          git config user.email "bot@stacktheory.local"
+          git add topics/pending.json
+          git diff --cached --quiet || git commit -m "chore: stage daily topic proposal"
+          git push
+
+      - name: Email proposal for approval
+        if: env.ACTION_MODE == 'propose' || env.ACTION_MODE == 'reject'
+        run: node scripts/notify-apps-script.mjs proposal topics/pending.json
+
+      # ── MODE 2: CUSTOM (Draft from your email prompt, then render immediately) ──
+      - name: Draft custom topic from email prompt
+        if: env.ACTION_MODE == 'custom'
+        run: node scripts/ai-draft.mjs custom
+
+      # ── MODE 3: APPROVE or CUSTOM (Render video + upload to Drive + email back) ──
+      - name: Install Chromium system libraries for Remotion
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Render verified 1080x1920 MP4
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        run: node scripts/generate.mjs topics/pending.json
+
+      - name: Archive approved topic so it is never repeated
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        run: |
+          SLUG=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("topics/pending.json","utf8")).id)')
+          cp topics/pending.json "topics/${SLUG}.json"
+          echo "RENDERED_SLUG=${SLUG}" >> "$GITHUB_ENV"
+          git config user.name "stacktheory-bot"
+          git config user.email "bot@stacktheory.local"
+          git add "topics/${SLUG}.json" topics/pending.json
+          git diff --cached --quiet || git commit -m "feat(topic): archive ${SLUG}"
+          git push
+
+      - name: Upload MP4 to Google Drive & email finished post
+        if: env.ACTION_MODE == 'approve' || env.ACTION_MODE == 'custom'
+        run: node scripts/notify-apps-script.mjs video "out/${RENDERED_SLUG}_result.json"

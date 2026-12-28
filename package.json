@@ -1,0 +1,30 @@
+{
+  "name": "tech-video-engine",
+  "version": "1.0.0",
+  "description": "Zero-editing Remotion + Edge-TTS technical explainer video engine for YouTube Shorts & Instagram Reels",
+  "scripts": {
+    "studio": "remotion studio",
+    "generate": "node scripts/generate.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "render:redis": "node scripts/generate.mjs topics/redis.json",
+    "render:lb": "node scripts/generate.mjs topics/load-balancer.json"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.250",
+    "@remotion/cli": "^4.0.250",
+    "@remotion/media-utils": "^4.0.250",
+    "@remotion/renderer": "^4.0.250",
+    "lucide-react": "^0.468.0",
+    "msedge-tts": "^2.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.250"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "typescript": "^5.7.2"
+  }
+}

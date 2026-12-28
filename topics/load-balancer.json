@@ -1,0 +1,262 @@
+{
+  "id": "how-load-balancers-work",
+  "title": "How Load Balancers Work",
+  "category": "System Design",
+  "complexity": "medium",
+  "learningObjective": "Understand how L7 load balancers terminate TLS, isolate unhealthy nodes, pick least-connections over round robin, and prevent deploy-time latency spikes.",
+  "channelHandle": "@stacktheory",
+  "theme": "dark",
+  "visualPreset": "obsidian-blueprint",
+  "voice": "en-US-BrianNeural",
+  "keywords": [
+    "load balancer",
+    "health check",
+    "round robin",
+    "least connections",
+    "NGINX",
+    "draining",
+    "upstream",
+    "p99"
+  ],
+  "social": {
+    "youtubeTitle": "How Load Balancers Actually Route Traffic at Scale #systemdesign",
+    "youtubeDescription": "A 55-second engineering breakdown of how L7 load balancers terminate TLS, run health probes, route with least_conn, and isolate dying servers before users see a 502. Follow @stacktheory for daily system design breakdowns.",
+    "thumbnailText": "Stop Crashing Servers",
+    "coverHeadline": "How Load Balancers Route Traffic",
+    "alternativeHooks": [
+      "Sending equal traffic to every server is actually a bug.",
+      "One hung server can drag down your entire API unless you route around it.",
+      "Why your p99 latency spikes 10x during deploys even with 10 healthy servers."
+    ],
+    "caption": "Load balancers do way more than split requests in half. When a server slows down or drops health probes, smart routing pulls it out of rotation before users ever hit a 502.\n\nThink you got the interview question right? Drop A, B, or C below — then check the pinned comment to see if you fell for the trap! 👇\n\nPoll: Which load balancer does your team run in production?",
+    "pinnedComment": "Answer: B — Sessions stored in RAM! Most people guess A (health checks failed), but even with perfect health checks, if login sessions live inside one server's memory instead of a shared store like Redis, rerouting those users to a healthy server logs them out instantly. That's why stateless JWTs or a shared Redis session store are mandatory behind any load balancer!",
+    "poll": {
+      "question": "Which load balancer do you run in production?",
+      "options": [
+        "NGINX",
+        "AWS ALB / NLB",
+        "Envoy Proxy",
+        "HAProxy / Cloudflare"
+      ]
+    },
+    "hashtags": [
+      "#stacktheory",
+      "#systemdesign",
+      "#backend",
+      "#softwareengineering",
+      "#codinginterview"
+    ]
+  },
+  "scenes": [
+    {
+      "type": "hook",
+      "variant": "stat-split",
+      "kicker": "System Design · StackTheory",
+      "headline": "Equal traffic to every server is a bug.",
+      "highlightWord": "bug.",
+      "badge": {
+        "label": "Production Failure",
+        "value": "502 Bad Gateway",
+        "tone": "danger"
+      },
+      "narration": "Wait—sending equal traffic to every server is actually a production bug! Here is how real load balancers keep high-scale APIs alive."
+    },
+    {
+      "type": "architecture",
+      "title": "Health-Aware L7 Routing",
+      "subtitle": "Unhealthy nodes are isolated before users notice",
+      "nodes": [
+        {
+          "id": "n1",
+          "label": "Clients",
+          "sublabel": "12k req/s",
+          "icon": "users",
+          "status": "neutral",
+          "x": 50,
+          "y": 16
+        },
+        {
+          "id": "n2",
+          "label": "Load Balancer",
+          "sublabel": "L7 Reverse Proxy",
+          "icon": "layers",
+          "status": "accent",
+          "x": 50,
+          "y": 43
+        },
+        {
+          "id": "n3",
+          "label": "API Node A",
+          "sublabel": "14 active",
+          "icon": "server",
+          "status": "healthy",
+          "x": 22,
+          "y": 70
+        },
+        {
+          "id": "n4",
+          "label": "API Node B",
+          "sublabel": "12 active",
+          "icon": "server",
+          "status": "healthy",
+          "x": 50,
+          "y": 70
+        },
+        {
+          "id": "n5",
+          "label": "API Node C",
+          "sublabel": "Health Fail",
+          "icon": "alert",
+          "status": "overloaded",
+          "x": 78,
+          "y": 70
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2",
+          "label": "HTTPS",
+          "tone": "accent",
+          "dashed": false,
+          "packetCount": 3,
+          "speed": "fast"
+        },
+        {
+          "from": "n2",
+          "to": "n3",
+          "label": "Healthy",
+          "tone": "fast",
+          "dashed": false,
+          "packetCount": 3,
+          "speed": "fast"
+        },
+        {
+          "from": "n2",
+          "to": "n4",
+          "label": "Healthy",
+          "tone": "fast",
+          "dashed": false,
+          "packetCount": 3,
+          "speed": "fast"
+        },
+        {
+          "from": "n2",
+          "to": "n5",
+          "label": "Drained",
+          "tone": "danger",
+          "dashed": true,
+          "packetCount": 0,
+          "speed": "slow"
+        }
+      ],
+      "metric": {
+        "label": "Failover Action",
+        "value": "Node C Isolated",
+        "tone": "fast"
+      },
+      "narration": "A Layer 7 load balancer sits in front of your server pool. It constantly probes health endpoints, sends live traffic to healthy nodes, and instantly isolates any failing server before users ever see a 502."
+    },
+    {
+      "type": "timeline",
+      "title": "Inside One Request",
+      "subtitle": "What happens in under 2 milliseconds",
+      "steps": [
+        {
+          "step": "01",
+          "title": "TLS Termination",
+          "cue": "decrypts",
+          "detail": "Decrypts HTTPS once at the edge so backend CPUs stay free.",
+          "tag": "Edge",
+          "tone": "accent"
+        },
+        {
+          "step": "02",
+          "title": "Health Verification",
+          "cue": "skips",
+          "detail": "Filters out instances failing active or passive health checks.",
+          "tag": "Probe",
+          "tone": "fast"
+        },
+        {
+          "step": "03",
+          "title": "Smart Dispatch",
+          "cue": "dispatches",
+          "detail": "Picks the upstream server with the fewest active connections.",
+          "tag": "Route",
+          "tone": "fast"
+        }
+      ],
+      "narration": "For every incoming request, it decrypts TLS at the edge, skips unhealthy servers, and dispatches traffic to whichever upstream node has the most headroom."
+    },
+    {
+      "type": "compare",
+      "title": "Routing Algorithms",
+      "top": {
+        "label": "Least Connections",
+        "badge": "Load-Aware",
+        "cue": "Least connections",
+        "tone": "fast",
+        "barPercent": 92,
+        "points": [
+          "Tracks live in-flight requests per server",
+          "Stops slow queries from piling up on one node"
+        ]
+      },
+      "bottom": {
+        "label": "Round Robin",
+        "badge": "Blind Rotation",
+        "cue": "Round robin",
+        "tone": "danger",
+        "barPercent": 42,
+        "points": [
+          "Cycles sequentially ignoring server saturation",
+          "Hammers nodes already stuck on heavy work"
+        ]
+      },
+      "narration": "Round robin blindly rotates requests even when one server is choking on slow queries. Least connections tracks active load in real time so tail latency stays flat."
+    },
+    {
+      "type": "code",
+      "title": "Production Pattern",
+      "filename": "nginx.conf",
+      "lines": [
+        "upstream api_pool {",
+        "  least_conn;",
+        "  server 10.0.1.10:8080 max_fails=3 fail_timeout=30s;",
+        "  server 10.0.1.11:8080 max_fails=3 fail_timeout=30s;",
+        "  server 10.0.1.12:8080 max_fails=3 fail_timeout=30s;",
+        "}"
+      ],
+      "highlightLines": [
+        2,
+        3
+      ],
+      "captionNote": "Passive health checks evict failing nodes for 30s after 3 errors",
+      "narration": "In NGINX, two lines handle this: least_conn balances active load, and max_fails evicts dying nodes automatically."
+    },
+    {
+      "type": "interview-hook",
+      "takeaway": "Load balancers turn crashes into invisible blips.",
+      "highlightWord": "invisible",
+      "questionLabel": "TRICKY INTERVIEW QUESTION",
+      "question": "4 servers behind a load balancer. 1 crashes—why did half your users get logged out?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Health checks failed"
+        },
+        {
+          "key": "B",
+          "text": "Sessions stored in RAM"
+        },
+        {
+          "key": "C",
+          "text": "Round robin is too slow"
+        }
+      ],
+      "cta": "Drop A, B, or C — check pinned comment for the trap",
+      "narration": "Quick tricky question! You have four servers behind a load balancer. One crashes—and suddenly half your users get logged out. Why? Drop A, B, or C, and check the pinned comment to see if you fell for the trap."
+    }
+  ]
+}
