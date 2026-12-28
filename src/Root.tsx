@@ -48,6 +48,12 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ words: [], sceneTimings: [], sfxFiles: {} }}
+        calculateMetadata={({ props }) => {
+          const typed = props as { totalDurationInFrames?: number };
+          return {
+            durationInFrames: Math.max(30, typed.totalDurationInFrames || 1740),
+          };
+        }}
       />
     </>
   );

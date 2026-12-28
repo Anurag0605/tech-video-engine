@@ -174,7 +174,9 @@ function appendPluralIpa(ipa) {
 }
 
 function renderForEngine(engine, displayWord, ipa, say) {
-  if (engine === "kokoro" && ipa) {
+  // Note: kokoro-js (ONNX JS) reads [word](/ipa/) literally instead of parsing it like Python misaki,
+  // so kokoro uses clean respelling while ElevenLabs v4 uses native /ipa/.
+  if (engine === "kokoro-ipa" && ipa) {
     return `[${displayWord}](/${toKokoroPhonemes(ipa)}/)`;
   }
   if (engine === "elevenlabs" && ipa) {

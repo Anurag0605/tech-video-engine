@@ -5,13 +5,13 @@ import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
-import { buildSrt, groupCaptionPhrases, sanitizeWordTimings } from "../src/utils/captions.ts";
-import { prepareSpeechText, restoreDisplayWords } from "./pronunciation.mjs";
+import { buildSrt, sanitizeWordTimings } from "../src/utils/captions.ts";
+import { prepareSpeechText } from "./pronunciation.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const FPS = 30;
-const TOTAL_FRAMES = 1740; // 58.0s
+const BEAT_BREATH_SEC = 0.28; // Clean breathing pause between beats — ZERO cut-off words!
 
 function findMediaBinary(name) {
   const archMap = {
@@ -82,81 +82,63 @@ function ensureSemanticSfx() {
       if (fs.existsSync(abs) && fs.statSync(abs).size > 300) {
         sfxFiles[s.key] = `sfx/${s.file}`;
       }
-    } catch {
-      // non-fatal
-    }
+    } catch {}
   }
   return sfxFiles;
 }
 
 /**
- * 8 choreographed beats aligned to RedisWorldComposition frame boundaries (58.0s total).
- * displayText is shown in captions; spokenText is sent to TTS with exact pronunciations.
+ * 8 beats: displayText drives captions; master IPA lexicon (pronunciation/lexicon.json)
+ * automatically converts technical terms into native Kokoro IPA phonemes!
  */
 const BEATS = [
   {
     id: "hook",
-    startFrame: 0,
-    endFrame: 120,
-    speed: 1.22,
+    speed: 1.24,
     displayText: "Your database isn't slow. You're repeating yourself.",
-    spokenText: "Your database isn't slow. You're repeating yourself.",
+    speechSource: "Your database isn't slow. You're repeating yourself.",
   },
   {
     id: "problem",
-    startFrame: 120,
-    endFrame: 270,
-    speed: 1.2,
+    speed: 1.22,
     displayText: "Every click fires the exact same PostgreSQL disk query, piling up latency past 480ms.",
-    spokenText: "Every click fires the exact same Post Gress Cue Ell disk query, piling up latency past four hundred eighty milliseconds.",
+    speechSource: "Every click fires the exact same PostgreSQL disk query, piling up latency past 480ms.",
   },
   {
     id: "fix",
-    startFrame: 270,
-    endFrame: 510,
-    speed: 1.18,
+    speed: 1.22,
     displayText: "Drop Redis in RAM right next to your server. Repeat requests snap back early, and database CPU plunges.",
-    spokenText: "Drop Reddiss in RAM right next to your server. Repeat requests snap back early, and database CPU plunges.",
+    speechSource: "Drop Redis in RAM right next to your server. Repeat requests snap back early, and database CPU plunges.",
   },
   {
     id: "one-request",
-    startFrame: 510,
-    endFrame: 930,
-    speed: 1.18,
+    speed: 1.22,
     displayText: "Follow one request: check Redis—MISS! It fetches PostgreSQL, saves the key with a 60s TTL, and returns. Next request? HIT in 0.4ms—until the TTL drains and the key vanishes.",
-    spokenText: "Follow one request: check Reddiss—MISS! It fetches Post Gress Cue Ell, saves the key with a sixty second Tee Tee Ell, and returns. Next request? HIT in zero point four milliseconds—until the Tee Tee Ell drains and the key vanishes.",
+    speechSource: "Follow one request: check Redis—MISS! It fetches PostgreSQL, saves the key with a sixty second TTL, and returns. Next request? HIT in 0.4ms—until the TTL drains and the key vanishes.",
   },
   {
     id: "proof",
-    startFrame: 930,
-    endFrame: 1170,
-    speed: 1.18,
+    speed: 1.22,
     displayText: "Look at the illustrative race: disk queries crawl to 480ms while RAM cache finishes in 0.4ms—roughly 1,000× faster.",
-    spokenText: "Look at the illustrative race: disk queries crawl to four hundred eighty milliseconds while RAM cash finishes in zero point four milliseconds—roughly one thousand times faster.",
+    speechSource: "Look at the illustrative race: disk queries crawl to 480ms while RAM cache finishes in 0.4ms—roughly 1,000× faster.",
   },
   {
     id: "code",
-    startFrame: 1170,
-    endFrame: 1440,
-    speed: 1.16,
+    speed: 1.18,
     displayText: "Five lines in production: call redis.get() first. On a miss, query PostgreSQL, then call redis.set() with a 60s expiry.",
-    spokenText: "Five lines in production: call Reddiss dot get first. On a miss, query Post Gress Cue Ell, then call Reddiss dot set with a sixty second expiry.",
+    speechSource: "Five lines in production: call Redis dot get first. On a miss, query PostgreSQL, then call Redis dot set with a sixty second expiry.",
   },
   {
     id: "gotcha",
-    startFrame: 1440,
-    endFrame: 1590,
-    speed: 1.18,
+    speed: 1.2,
     displayText: "Keep the real copy in your database. Depending on settings, a Redis restart can lose cached data.",
-    spokenText: "Keep the real copy in your database. Depending on settings, a Reddiss restart can lose cashed data.",
+    speechSource: "Keep the real copy in your database. Depending on settings, a Redis restart can lose cached data.",
   },
   {
     id: "quiz",
-    startFrame: 1590,
-    endFrame: 1740,
     speed: 1.24,
     displayText: "Quiz: a user renames themselves, but sees the old name for 60s. Best fix? A, B, or C!",
-    spokenText: "Quiz: a user renames themselves, but sees the old name for sixty seconds. Best fix? A, B, or C!",
+    speechSource: "Quiz: a user renames themselves, but sees the old name for sixty seconds. Best fix? A, B, or C!",
   },
 ];
 
@@ -178,7 +160,7 @@ function estimateWordTimings(text, startOffsetSec, totalDurationSec) {
 }
 
 let cachedKokoro = null;
-async function synthKokoro(spokenText, outAbsPath, speed) {
+async function synthKokoro(speechSource, outAbsPath, speed) {
   if (!cachedKokoro) {
     const { KokoroTTS } = await import("kokoro-js");
     cachedKokoro = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
@@ -186,33 +168,33 @@ async function synthKokoro(spokenText, outAbsPath, speed) {
       device: "cpu",
     });
   }
+  const prep = prepareSpeechText(speechSource, {}, { engine: "kokoro" });
   const voice = process.env.KOKORO_VOICE || "am_michael";
   const tmpWav = outAbsPath.replace(/\.mp3$/i, ".wav");
   try {
-    const audio = await cachedKokoro.generate(spokenText, { voice, speed });
+    const audio = await cachedKokoro.generate(prep.spokenText, { voice, speed });
     await audio.save(tmpWav);
     execFileSync(
       FFMPEG_BIN,
       ["-y", "-i", tmpWav, "-c:a", "libmp3lame", "-b:a", "192k", outAbsPath],
       { stdio: "ignore", timeout: 25000, env: getMediaEnv(FFMPEG_BIN) }
     );
-    return { provider: `kokoro-82m (${voice})`, durationSec: probeDuration(outAbsPath).durationSec };
+    return { provider: `kokoro-82m IPA (${voice})`, durationSec: probeDuration(outAbsPath).durationSec };
   } finally {
     fs.rmSync(tmpWav, { force: true });
   }
 }
 
-async function synthEdgeFallback(spokenText, outAbsPath) {
+async function synthEdgeFallback(speechSource, outAbsPath) {
+  const prep = prepareSpeechText(speechSource, {}, { engine: "respell" });
   const tts = new MsEdgeTTS({ connectionTimeoutMs: 12000, synthesisTimeoutMs: 25000 });
   const tmpDir = path.join(path.dirname(outAbsPath), `_tmp_${Date.now()}`);
   fs.mkdirSync(tmpDir, { recursive: true });
   try {
-    await tts.setMetadata(
-      "en-US-BrianMultilingualNeural",
-      OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3,
-      { wordBoundaryEnabled: true }
-    );
-    const { audioFilePath } = await tts.toFile(tmpDir, spokenText, { rate: "+10%", pitch: "+3Hz" });
+    await tts.setMetadata("en-US-BrianMultilingualNeural", OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3, {
+      wordBoundaryEnabled: true,
+    });
+    const { audioFilePath } = await tts.toFile(tmpDir, prep.spokenText, { rate: "+10%", pitch: "+3Hz" });
     fs.copyFileSync(audioFilePath, outAbsPath);
     return { provider: "edge-tts (BrianMultilingual)", durationSec: probeDuration(outAbsPath).durationSec };
   } finally {
@@ -222,64 +204,61 @@ async function synthEdgeFallback(spokenText, outAbsPath) {
 }
 
 async function main() {
-  console.log("\n🎬 Rendering RedisWorld Continuous-World Explainer (58.0s, @_stacktheory)");
+  console.log("\n🎬 Rendering Audio-Driven Smooth RedisWorld Explainer (@_stacktheory)");
   const audioDir = path.join(ROOT, "public", "audio", "redis-world");
   fs.rmSync(audioDir, { recursive: true, force: true });
   fs.mkdirSync(audioDir, { recursive: true });
 
   const sfxFiles = ensureSemanticSfx();
   const sceneTimings = [];
+  const beatWindows = [];
   const allWords = [];
+  let cursorFrames = 0;
 
   for (let i = 0; i < BEATS.length; i++) {
     const beat = BEATS[i];
-    const slotDurSec = (beat.endFrame - beat.startFrame) / FPS;
     const filename = `beat-${i}-${beat.id}.mp3`;
     const absPath = path.join(audioDir, filename);
     const relPath = `audio/redis-world/${filename}`;
 
-    process.stdout.write(`   • Beat ${i + 1}/8 (${beat.id}, slot ${slotDurSec.toFixed(1)}s)... `);
+    process.stdout.write(`   • Beat ${i + 1}/8 (${beat.id})... `);
 
     let res;
     try {
-      res = await synthKokoro(beat.spokenText, absPath, beat.speed);
+      res = await synthKokoro(beat.speechSource, absPath, beat.speed);
     } catch {
-      res = await synthEdgeFallback(beat.spokenText, absPath);
+      res = await synthEdgeFallback(beat.speechSource, absPath);
     }
 
-    // If audio is slightly longer than its beat slot, gently speed up via ffmpeg atempo so it fits cleanly!
-    let finalDur = res.durationSec;
-    if (finalDur > slotDurSec - 0.15) {
-      const tempo = Math.min(1.38, (finalDur / (slotDurSec - 0.18)));
-      const tmpFit = absPath.replace(/\.mp3$/i, ".fit.mp3");
-      execFileSync(
-        FFMPEG_BIN,
-        ["-y", "-i", absPath, "-af", `atempo=${tempo.toFixed(3)}`, "-c:a", "libmp3lame", "-b:a", "192k", tmpFit],
-        { stdio: "ignore", timeout: 15000, env: getMediaEnv(FFMPEG_BIN) }
-      );
-      fs.renameSync(tmpFit, absPath);
-      finalDur = probeDuration(absPath).durationSec;
-    }
+    // Audio-driven window: full audio duration + clean 0.28s breathing gap (zero clipping!)
+    const extraHoldSec = beat.id === "quiz" ? 1.2 : BEAT_BREATH_SEC;
+    const durationInFrames = Math.ceil((res.durationSec + extraHoldSec) * FPS);
+    const startFrame = cursorFrames;
+    const endFrame = cursorFrames + durationInFrames;
 
-    console.log(`${finalDur.toFixed(2)}s [${res.provider}]`);
+    console.log(`${res.durationSec.toFixed(2)}s -> window ${(durationInFrames / FPS).toFixed(2)}s [${res.provider}]`);
 
+    beatWindows.push([startFrame, endFrame]);
     sceneTimings.push({
-      startFrame: beat.startFrame,
-      durationInFrames: beat.endFrame - beat.startFrame,
+      startFrame,
+      durationInFrames,
       audioFile: relPath,
     });
 
-    const beatStartSec = beat.startFrame / FPS;
-    const beatWords = estimateWordTimings(beat.displayText, beatStartSec, Math.min(finalDur, slotDurSec - 0.1));
-    allWords.push(...beatWords);
+    allWords.push(...estimateWordTimings(beat.displayText, startFrame / FPS, res.durationSec));
+    cursorFrames = endFrame;
   }
 
+  const totalDurationInFrames = cursorFrames + 12;
   const cleanWords = sanitizeWordTimings(allWords);
+  console.log(`⏱️  Total smooth duration: ${(totalDurationInFrames / FPS).toFixed(1)}s (${totalDurationInFrames} frames) — ZERO clipped beats!`);
+
   const inputProps = {
     words: cleanWords,
     sceneTimings,
+    beatWindows,
     sfxFiles,
-    totalDurationInFrames: TOTAL_FRAMES,
+    totalDurationInFrames,
   };
 
   console.log("📦 Bundling RedisWorld composition...");
@@ -311,7 +290,6 @@ async function main() {
   });
   console.log("\n");
 
-  // Broadcast -14 LUFS loudness mastering
   const tmpMaster = outMp4.replace(/\.mp4$/i, ".mastered.mp4");
   execFileSync(
     FFMPEG_BIN,
@@ -327,37 +305,9 @@ async function main() {
   const srtPath = path.join(outDir, "redis-world-explained.srt");
   fs.writeFileSync(srtPath, buildSrt(cleanWords), "utf8");
 
-  const postPath = path.join(outDir, "redis-world-explained_post.txt");
-  fs.writeFileSync(
-    postPath,
-    [
-      `=== INSTAGRAM REELS CAPTION (@_stacktheory — COPY & PASTE) ===`,
-      `Your database isn't slow—you're just asking it the exact same question from disk over and over. Put Redis in RAM right next to your server, and repeat reads return in under 1ms.`,
-      ``,
-      `Quick Check: A user renames themselves but still sees their old name for up to 60 seconds. Best fix?`,
-      `A) Shorten TTL to 1 second`,
-      `B) Delete the key after the database update`,
-      `C) Add a bigger Redis server`,
-      ``,
-      `Drop A, B, or C below — full explanation is in the pinned comment!`,
-      ``,
-      `#_stacktheory #stacktheory #systemdesign #redis #backend #softwareengineering #codinginterview`,
-      ``,
-      `=== FIRST PINNED COMMENT (POST & PIN IMMEDIATELY) ===`,
-      `Answer: B — Delete the key after the database update (Cache Invalidation)! Shortening TTL to 1s (A) destroys your cache hit rate and hammers PostgreSQL again, and adding a bigger Redis server (C) just stores the stale name in more RAM. Always invalidate (DEL) or update the key on write, and keep a 60s TTL as your safety net!`,
-      ``,
-      `=== YOUTUBE SHORTS ===`,
-      `Title: Your Database Isn't Slow. You're Repeating Yourself (Redis in 58s) #systemdesign`,
-      `Description: One continuous visual walkthrough of how Redis RAM caching sits in front of PostgreSQL disk storage—cache miss, cache hit, 60s TTL expiry, 5-line cache-aside code, and the restart gotcha. Follow @_stacktheory.`,
-      ``,
-    ].join("\n"),
-    "utf8"
-  );
-
   console.log(`✅ Done!`);
   console.log(`   Video:     ${outMp4}`);
-  console.log(`   Subtitles: ${srtPath}`);
-  console.log(`   Post copy: ${postPath}\n`);
+  console.log(`   Subtitles: ${srtPath}\n`);
 }
 
 main().catch((err) => {

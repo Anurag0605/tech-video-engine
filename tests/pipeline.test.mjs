@@ -354,19 +354,23 @@ test("findUnmappedAcronyms flags unknown acronyms and ignores known ones", () =>
 });
 
 test("prepareSpeechText emits native Kokoro IPA, ElevenLabs IPA, homograph senses, and protects paths", () => {
-  const kokoro = prepareSpeechText(
+  const kokoroIpa = prepareSpeechText(
     "Put Redis in front of PostgreSQL, {{record|verb}} logs in /etc/nginx.",
     {},
-    { engine: "kokoro" }
+    { engine: "kokoro-ipa" }
   );
   assert.equal(
-    kokoro.spokenText,
+    kokoroIpa.spokenText,
     "Put [Redis](/ˈɹɛdɪs/) in front of [PostgreSQL](/ˈpOstɡɹɛs ˌkju ˈɛl/), [record](/ɹɪˈkɔɹd/) logs in /etc/nginx."
   );
   assert.equal(
-    kokoro.displayText,
+    kokoroIpa.displayText,
     "Put Redis in front of PostgreSQL, record logs in /etc/nginx."
   );
+
+  // kokoro-js uses clean respelling (since JS kokoro-js does not parse [word](/ipa/) markdown)
+  const kokoroJs = prepareSpeechText("Put Redis in front of PostgreSQL.", {}, { engine: "kokoro" });
+  assert.equal(kokoroJs.spokenText, "Put Reddiss in front of Post Gress Cue Ell.");
 
   const el = prepareSpeechText("Redis and {{record|noun}}.", {}, { engine: "elevenlabs" });
   assert.equal(el.spokenText, "/ˈrɛdɪs/ and /ˈrɛkərd/.");
