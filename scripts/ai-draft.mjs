@@ -9,7 +9,12 @@ const TOPICS_DIR = path.join(ROOT, "topics");
 const PENDING_FILE = path.join(TOPICS_DIR, "pending.json");
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const GEMINI_MODELS = [
+  process.env.GEMINI_MODEL,
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-flash-latest",
+].filter(Boolean);
 
 /**
  * Extract the master studio prompt inside the ```text ... ``` block in GEMINI_PROMPT.md.
@@ -51,32 +56,44 @@ async function callGemini(systemPrompt, userPrompt) {
     throw new Error("Missing GEMINI_API_KEY environment variable.");
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  let lastErr;
+  for (const model of GEMINI_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.75,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.75,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
 
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`Gemini API HTTP ${res.status}: ${errBody.slice(0, 400)}`);
+    if (res.status === 404 || res.status === 400) {
+      const errBody = await res.text();
+      console.warn(`   ⚠️  Model "${model}" unavailable (HTTP ${res.status}), trying next fallback...`);
+      lastErr = new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 300)}`);
+      continue;
+    }
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Gemini API HTTP ${res.status} (${model}): ${errBody.slice(0, 400)}`);
+    }
+
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      throw new Error(`Gemini (${model}) returned empty content: ${JSON.stringify(data).slice(0, 300)}`);
+    }
+    return stripJsonFences(text);
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new Error(`Gemini returned empty content: ${JSON.stringify(data).slice(0, 300)}`);
-  }
-  return stripJsonFences(text);
+  throw lastErr || new Error("No available Gemini model succeeded.");
 }
 
 async function main() {
@@ -122,7 +139,7 @@ async function main() {
         ? `\n\nYour previous JSON failed validation with these errors — FIX ALL OF THEM:\n${lastErrors.map((e) => `- ${e}`).join("\n")}`
         : "";
 
-    console.log(`🤖 Calling Gemini (${GEMINI_MODEL}) [attempt ${attempt}/3, mode=${mode}]...`);
+    console.log(`🤖 Calling Gemini (${GEMINI_MODELS[0]}) [attempt ${attempt}/3, mode=${mode}]...`);
     const rawText = await callGemini(systemPrompt, userPrompt + retryHint);
 
     let parsed;
