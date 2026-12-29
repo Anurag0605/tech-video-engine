@@ -1,211 +1,281 @@
 {
-  "id": "rate-limiting-algorithms-token-bucket-vs-leaky-bucket",
-  "title": "Rate Limiting Algorithms: Token Bucket vs Leaky Bucket",
-  "category": "System Design",
+  "id": "database-connection-pooling-exhaustion",
+  "title": "Database Connection Pooling Exhaustion",
+  "category": "Backend",
   "complexity": "medium",
-  "learningObjective": "Understand how Token Bucket and Leaky Bucket handle traffic bursts differently, why naive Redis counters fail under concurrency, and when to pick each algorithm.",
+  "learningObjective": "Master how connection pooling works in backend applications and why naive concurrency spikes cause database failure.",
   "channelHandle": "@_stacktheory",
   "theme": "dark",
-  "visualPreset": "obsidian-blueprint",
-  "voice": "en-US-BrianNeural",
+  "visualPreset": "auto",
+  "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": [
-    "Rate Limiting",
-    "Token Bucket",
-    "Leaky Bucket",
-    "Redis",
-    "429",
-    "Lua",
-    "atomic",
-    "bursts"
+    "PostgreSQL",
+    "connection pool",
+    "TCP",
+    "backend",
+    "concurrency",
+    "timeouts"
   ],
   "social": {
-    "youtubeTitle": "Why Your Rate Limiter Drops Valid Traffic (Token vs Leaky Bucket) #systemdesign",
-    "youtubeDescription": "A 50-second breakdown of how Token Bucket and Leaky Bucket handle bursts, why naive Redis counters break under race conditions, and the exact Lua script production gateways use. Follow @_stacktheory.",
-    "thumbnailText": "TOKEN VS LEAKY",
-    "coverHeadline": "Rate Limiting Architecture",
+    "youtubeTitle": "Why Adding More Threads Crashes Your Database #systemdesign",
+    "youtubeDescription": "Learn how database connection pooling works and why unbounded concurrency causes total service outages. Follow @_stacktheory.",
+    "thumbnailText": "Connection Pool Crash",
+    "coverHeadline": "Stop Thread Pool Exhaustion",
     "alternativeHooks": [
-      "Why your API gateway drops healthy users during traffic spikes",
-      "The hidden race condition inside Redis rate limiters",
-      "Stop using the wrong rate limiter in front of your database"
+      "Why your API goes down when traffic spikes",
+      "The hidden cost of opening database connections",
+      "Stop letting backend threads exhaust your database"
     ],
-    "caption": "Ever wonder why your API gateway throws 429 errors even when your servers look healthy? It comes down to Token Bucket vs Leaky Bucket.\n\nQuick Check: Your downstream database cannot tolerate ANY traffic spikes whatsoever. Which algorithm should you pick?\nA) Token Bucket\nB) Leaky Bucket\nC) Fixed Window Counter\n\nDrop A, B, or C below — full explanation is in the pinned comment!",
-    "pinnedComment": "Answer: B — Leaky Bucket! Token Bucket (A) is a trap here: it intentionally lets short bursts through up to bucket capacity, which can still overwhelm a fragile downstream database. Leaky Bucket smooths every burst into a strict, constant outflow rate. Interview rule of thumb: Token Bucket for user-facing APIs, Leaky Bucket for strict downstream DB protection.",
+    "caption": "More threads do not mean faster queries. If your pool hits its limit, requests stall instantly.\n\nA) Increase pool size to match max thread count\nB) Match pool size to CPU cores plus disk capacity\nC) Disable keep-alive on the database client\n\nDrop A, B, or C below — check the pinned comment to see if you fell for the trap!",
+    "pinnedComment": "Answer: B — Most engineers make the mistake of setting pool size to match high thread counts (Option A), which overwhelms PostgreSQL with context switching. The sweet spot is roughly two connections per CPU core plus disk spindles, keeping latency predictable. Follow @_stacktheory for weekly engineering deep dives!",
     "poll": {
-      "question": "Which rate limiter do you run in production?",
+      "question": "How do you size your database connection pool?",
       "options": [
-        "Token Bucket",
-        "Leaky Bucket",
-        "Sliding Window",
-        "Fixed Window"
+        "Match thread count",
+        "CPU cores formula",
+        "Unlimited pool",
+        "Default settings"
       ]
     },
     "hashtags": [
       "#stacktheory",
       "#systemdesign",
       "#backend",
-      "#softwareengineering",
-      "#codinginterview"
+      "#postgresql",
+      "#softwareengineering"
     ]
   },
   "scenes": [
     {
       "type": "hook",
-      "variant": "stat-split",
-      "kicker": "System Design · StackTheory",
-      "headline": "Why your API rate limiter breaks under burst traffic.",
-      "highlightWord": "burst",
+      "variant": "alert-card",
+      "kicker": "Backend Architecture · StackTheory",
+      "headline": "Why adding more worker threads crashes your database.",
+      "highlightWord": "crashes",
       "badge": {
-        "label": "Traffic Spike",
-        "value": "429 Error",
+        "label": "Outage",
+        "value": "Pool Exhausted",
         "tone": "danger"
       },
-      "narration": "Why does your API rate limiter suddenly throw 429 errors the second traffic spikes—even when your servers have headroom?"
+      "narration": "You spin up one hundred worker threads to make your app faster, but your database instantly grinds to a halt."
     },
     {
       "type": "architecture",
-      "title": "Distributed Rate Limiting",
-      "subtitle": "How gateway nodes share state in Redis",
+      "title": "The Connection Bottleneck",
+      "subtitle": "Where application threads meet database limits",
       "nodes": [
         {
-          "id": "client",
-          "label": "Client Traffic",
-          "sublabel": "10k req/s",
-          "icon": "users",
-          "status": "neutral",
-          "x": 50,
-          "y": 16
-        },
-        {
-          "id": "gateway",
-          "label": "API Gateway",
-          "sublabel": "Redis Atomic Check",
-          "icon": "shield",
-          "status": "accent",
-          "x": 50,
-          "y": 43
-        },
-        {
-          "id": "backend",
-          "label": "App Cluster",
-          "sublabel": "Protected Service",
+          "id": "n1",
+          "label": "API App",
+          "sublabel": "100 Threads",
           "icon": "server",
-          "status": "healthy",
+          "status": "neutral",
+          "x": 20,
+          "y": 30
+        },
+        {
+          "id": "n2",
+          "label": "Pooler",
+          "sublabel": "Max 20",
+          "icon": "layers",
+          "status": "overloaded",
           "x": 50,
-          "y": 70
+          "y": 30
+        },
+        {
+          "id": "n3",
+          "label": "PostgreSQL",
+          "sublabel": "CPU Saturation",
+          "icon": "database",
+          "status": "overloaded",
+          "x": 80,
+          "y": 30
         }
       ],
       "edges": [
         {
-          "from": "client",
-          "to": "gateway",
-          "label": "Bursts",
+          "from": "n1",
+          "to": "n2",
+          "label": "100 req",
           "tone": "danger",
           "dashed": false,
-          "packetCount": 3,
+          "packetCount": 5,
           "speed": "fast"
         },
         {
-          "from": "gateway",
-          "to": "backend",
-          "label": "Throttled",
-          "tone": "fast",
-          "dashed": false,
+          "from": "n2",
+          "to": "n3",
+          "label": "Queue Lock",
+          "tone": "danger",
+          "dashed": true,
           "packetCount": 2,
-          "speed": "normal"
+          "speed": "slow"
         }
       ],
       "metric": {
-        "label": "Rejection Rate",
-        "value": "12.4%",
+        "label": "Queue Wait",
+        "value": "4.2 sec",
         "tone": "danger"
       },
-      "narration": "At scale, every gateway checks a shared Redis store. But naive read-then-write counters race each other, letting bursts slip straight through."
+      "narration": "Your app sends one hundred concurrent requests, but the connection pool only allows twenty open sockets."
     },
     {
-      "type": "queue-flow",
-      "title": "Token Bucket Under Load",
-      "subtitle": "Credits absorb bursts, overflow drops instantly",
-      "incomingLabel": "Incoming Burst",
-      "incomingRate": "10k req/s",
-      "bucketLabel": "Token Bucket",
-      "bucketCapacity": 8,
-      "fillRatio": 0.92,
-      "outflowLabel": "Protected Backend",
-      "outflowRate": "2k req/s",
-      "droppedLabel": "OVERFLOW · 429",
-      "droppedCount": "12.4% dropped",
-      "callout": "Tokens refill steadily; excess traffic gets rejected before hitting your DB.",
-      "narration": "So production gateways use a bucket. Credits fill at a steady rate, absorb brief spikes, and the moment the bucket overflows, extra requests get dropped with a 429."
-    },
-    {
-      "type": "annotated-chart",
-      "kicker": "Throughput Profile",
-      "title": "Token Bucket vs Leaky Bucket",
-      "yAxisLabel": "Req / sec",
-      "xAxisLabel": "Time",
-      "series": [
+      "type": "timeline",
+      "title": "The Failure Cascade",
+      "subtitle": "How a queue timeout brings down the API",
+      "steps": [
         {
-          "label": "Token Bucket",
-          "tone": "fast",
-          "points": [24, 30, 86, 94, 52, 34, 28],
-          "annotation": "Allows bursts",
-          "annotationIndex": 3
+          "step": "01",
+          "title": "Socket Saturation",
+          "cue": "exhausted",
+          "detail": "All twenty pool slots are locked by slow queries",
+          "tag": "Pool",
+          "tone": "danger"
         },
         {
-          "label": "Leaky Bucket",
-          "tone": "accent",
-          "points": [24, 30, 44, 44, 44, 44, 44],
-          "annotation": "Strict flat cap",
-          "annotationIndex": 5
+          "step": "02",
+          "title": "Thread Blocking",
+          "cue": "waiting",
+          "detail": "Eighty incoming threads pile up waiting for a free slot",
+          "tag": "App",
+          "tone": "accent"
+        },
+        {
+          "step": "03",
+          "title": "Client Timeouts",
+          "cue": "drop",
+          "detail": "HTTP requests time out and clients retry, making load worse",
+          "tag": "Edge",
+          "tone": "danger"
         }
       ],
-      "takeawayBadge": {
-        "label": "Rule of Thumb",
-        "value": "Token = APIs · Leaky = DBs",
-        "tone": "fast"
+      "narration": "Once the pool is exhausted, your threads start waiting, and incoming requests drop."
+    },
+    {
+      "type": "metric-spotlight",
+      "kicker": "Resource Cost",
+      "title": "The Cost of Idle Connections",
+      "heroValue": "10 MB",
+      "heroLabel": "Memory overhead per open PostgreSQL backend process",
+      "heroTone": "danger",
+      "comparisons": [
+        {
+          "label": "100 Connections",
+          "value": "1 GB RAM",
+          "barPercent": 25,
+          "tone": "accent",
+          "note": "Manageable"
+        },
+        {
+          "label": "1,000 Connections",
+          "value": "10 GB RAM",
+          "barPercent": 95,
+          "tone": "danger",
+          "note": "OS Thrashing"
+        }
+      ],
+      "narration": "Every open database connection consumes megabytes of memory for backend process overhead."
+    },
+    {
+      "type": "deep-dive-cards",
+      "title": "Three Rules of Pooling",
+      "subtitle": "How to configure pools correctly",
+      "items": [
+        {
+          "title": "Match CPU Cores",
+          "badge": "Size",
+          "cue": "formula",
+          "detail": "Set pool size near your core count plus disk spindles",
+          "icon": "cpu",
+          "tone": "fast"
+        },
+        {
+          "title": "Add Statement Timeout",
+          "badge": "Safety",
+          "cue": "queries",
+          "detail": "Kill runaway queries before they hold connections hostage",
+          "icon": "shield",
+          "tone": "accent"
+        },
+        {
+          "title": "Use PgBouncer",
+          "badge": "Proxy",
+          "cue": "proxy",
+          "detail": "Handle thousands of client sockets with few DB sockets",
+          "icon": "layers",
+          "tone": "fast"
+        }
+      ],
+      "narration": "You avoid this with a strict formula, safe queries, and a proxy."
+    },
+    {
+      "type": "compare",
+      "title": "Client-Side vs Proxy Pooling",
+      "top": {
+        "label": "Client Pool",
+        "badge": "Risky",
+        "cue": "Client",
+        "tone": "danger",
+        "barPercent": 40,
+        "points": [
+          "Tied to app instances",
+          "Multiplies on auto-scale"
+        ]
       },
-      "narration": "Here is the real trade-off. Token Bucket lets healthy bursts pass, while Leaky Bucket flattens traffic into a strict ceiling. Don't use Token Bucket in front of a fragile database."
+      "bottom": {
+        "label": "Proxy Pool",
+        "badge": "Robust",
+        "cue": "Proxy",
+        "tone": "fast",
+        "barPercent": 90,
+        "points": [
+          "Shared connection multiplexing",
+          "Protects database memory"
+        ]
+      },
+      "narration": "Client pools multiply connections when you scale out, but a proxy keeps your database safe."
     },
     {
       "type": "code",
-      "title": "Atomic Check in Redis Lua",
-      "filename": "ratelimit.lua",
+      "title": "Optimal Pool Config",
+      "filename": "database.js",
       "lines": [
-        "local key = KEYS[1]",
-        "local capacity = tonumber(ARGV[1])",
-        "local refill_rate = tonumber(ARGV[2])",
-        "local now = tonumber(ARGV[3])",
-        "local tokens = math.min(capacity, current + delta)"
+        "const pool = new Pool({",
+        "  max: 20,",
+        "  idleTimeoutMillis: 30000,",
+        "  connectionTimeoutMillis: 2000,",
+        "});"
       ],
       "highlightLines": [
-        5
+        2,
+        4
       ],
-      "captionNote": "Single-threaded Lua execution eliminates Redis race conditions.",
-      "narration": "Running the refill math inside one Redis Lua script makes the check completely atomic across every gateway node."
+      "captionNote": "Set strict connection timeouts to fail fast.",
+      "narration": "Keep your maximum pool size low and set short connection timeouts so requests fail fast instead of hanging."
     },
     {
       "type": "interview-hook",
-      "takeaway": "Match your limiter to downstream capacity.",
-      "highlightWord": "capacity.",
-      "questionLabel": "TRICKY INTERVIEW QUESTION",
-      "question": "Your downstream database cannot tolerate ANY traffic spikes whatsoever. Which limiter do you pick?",
+      "takeaway": "Size your connection pool by core count, not thread count.",
+      "highlightWord": "count.",
+      "questionLabel": "INTERVIEW CHALLENGE",
+      "question": "Why does doubling your application thread count often decrease overall database throughput?",
       "options": [
         {
           "key": "A",
-          "text": "Token Bucket"
+          "text": "It lowers the network bandwidth limit"
         },
         {
           "key": "B",
-          "text": "Leaky Bucket"
+          "text": "It causes connection queue contention and OS context switching"
         },
         {
           "key": "C",
-          "text": "Fixed Window Counter"
+          "text": "It automatically disables database indexes"
         }
       ],
-      "cta": "Drop A, B, or C — check pinned comment for the trap",
-      "narration": "Quick interview check! Your downstream database cannot tolerate any traffic spikes at all. Which limiter do you pick? Drop A, B, or C — and check the pinned comment to see if you fell for the trap."
+      "cta": "Drop A, B, or C — answer in pinned comment",
+      "narration": "Remember that rule for your next system design interview. Drop A, B, or C in the comments."
     }
   ]
 }
