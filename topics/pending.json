@@ -1,248 +1,260 @@
 {
-  "id": "write-amplification-in-ssds",
-  "title": "Why Solid State Drives Wear Out",
-  "category": "Databases",
+  "id": "jwt-stateless-auth-flaws",
+  "title": "Why JWTs Are a Security Trap at Scale",
+  "category": "System Design",
   "complexity": "medium",
-  "learningObjective": "Master write amplification and why random database writes destroy solid state storage lifespan.",
+  "learningObjective": "Master why stateless JSON Web Tokens cannot be instantly revoked and how to fix session invalidation at scale.",
   "channelHandle": "@_stacktheory",
   "theme": "dark",
-  "visualPreset": "slate-studio",
+  "visualPreset": "obsidian-blueprint",
   "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": [
-    "SSD",
-    "NAND",
-    "pages",
-    "erase",
-    "blocks",
-    "amplification",
-    "PostgreSQL",
-    "B-Tree"
+    "JWT",
+    "stateless",
+    "revocation",
+    "Redis",
+    "database",
+    "signature",
+    "session",
+    "claims"
   ],
   "social": {
-    "youtubeTitle": "Why small database writes destroy your hardware #systemdesign",
-    "youtubeDescription": "Understanding write amplification and how flash memory actually stores data at the block level. Follow @_stacktheory.",
-    "thumbnailText": "300% Write Amp",
-    "coverHeadline": "Why Your SSD Wears Out Fast",
+    "youtubeTitle": "Why JSON Web Tokens Are a Security Trap #systemdesign",
+    "youtubeDescription": "Stateless tokens sound fast until a user's account is compromised and you cannot revoke access. Learn how top systems fix JWT revocation using Redis.",
+    "thumbnailText": "JWT REVOCATION TRAP",
+    "coverHeadline": "Why JWTs Can't Be Revoked Instantly",
     "alternativeHooks": [
-      "Your SSD is burning out in secret",
-      "Why random writes kill solid state drives",
-      "The hidden cost of database updates"
+      "You cannot revoke a valid JWT.",
+      "Why your stateless tokens are leaking data.",
+      "The hidden danger of stateless authentication."
     ],
-    "caption": "Updating a single database row can force your solid state drive to rewrite an entire block of data. If you write 4 kilobytes, your drive might physically write 120 kilobytes underneath.\n\nWhich database index pattern causes the highest write amplification on flash storage?\nA) Append-only logs with sequential writes\nB) In-place B-Tree updates on fragmented pages\nC) Read-heavy replicas with disabled binlogs\n\nDrop A, B, or C in the comments — check the pinned comment for the answer!",
-    "pinnedComment": "Answer: B — In-place B-Tree updates force random page rewrites, triggering massive write amplification because SSDs cannot overwrite individual pages without erasing whole blocks first. Append-only logs in option A keep writes sequential and flash-friendly!",
+    "caption": "Stateless JWTs make your API scale instantly, but what happens when a hacker steals a valid token and you need to lock them out right now? A or B or C? Drop your guess below—answer is in the pinned comment!",
+    "pinnedComment": "Answer: B — Checking a Redis blacklist defeats the pure stateless nature of JWTs, but it is the only way to instantly revoke active tokens without hitting the database on every single request. Option A fails because short TTLs still leave a window for attackers, and Option C hits disk databases too hard.",
     "poll": {
-      "question": "Which database pattern causes the highest SSD write amplification?",
+      "question": "How do you instantly invalidate a valid JWT?",
       "options": [
-        "Append-only logs",
-        "In-place B-Tree updates",
-        "Read-heavy replicas",
-        "In-memory caches"
+        "Short expiry TTL",
+        "Redis token blacklist",
+        "Database user lookup",
+        "Change private key"
       ]
     },
     "hashtags": [
       "#stacktheory",
       "#systemdesign",
-      "#databases",
       "#backend",
-      "#hardware"
+      "#security",
+      "#softwareengineering"
     ]
   },
   "scenes": [
     {
       "type": "hook",
-      "variant": "alert-card",
-      "kicker": "Database Storage · StackTheory",
-      "headline": "Updating one byte rewrites an entire block.",
-      "highlightWord": "block.",
+      "variant": "stat-split",
+      "kicker": "System Design · StackTheory",
+      "headline": "You cannot instantly revoke a valid JWT.",
+      "highlightWord": "revoke",
       "badge": {
-        "label": "Hardware Wear",
-        "value": "100× Amp",
+        "label": "Security Flaw",
+        "value": "Zero Revocation",
         "tone": "danger"
       },
-      "narration": "You update a single byte in your database, but your solid state drive rewrites an entire megabyte of flash memory."
+      "narration": "You cannot instantly revoke a valid JWT once it is signed and issued to a client."
     },
     {
       "type": "architecture",
-      "title": "Flash Memory Structure",
-      "subtitle": "Pages vs Erase Blocks",
+      "title": "Stateless Validation Flow",
+      "subtitle": "No database lookup required",
       "nodes": [
         {
           "id": "n1",
-          "label": "Database App",
-          "sublabel": "PostgreSQL",
-          "icon": "database",
+          "label": "Client",
+          "sublabel": "Browser",
+          "icon": "globe",
           "status": "neutral",
-          "x": 50,
-          "y": 18
+          "x": 20,
+          "y": 25
         },
         {
           "id": "n2",
-          "label": "NAND Flash",
-          "sublabel": "Erase Block",
-          "icon": "server",
-          "status": "overloaded",
+          "label": "API Gateway",
+          "sublabel": "Verify Sig",
+          "icon": "shield",
+          "status": "fast",
           "x": 50,
-          "y": 55
+          "y": 25
+        },
+        {
+          "id": "n3",
+          "label": "Database",
+          "sublabel": "User DB",
+          "icon": "database",
+          "status": "neutral",
+          "x": 80,
+          "y": 25
         }
       ],
       "edges": [
         {
           "from": "n1",
           "to": "n2",
-          "label": "4 KB Write",
-          "tone": "danger",
+          "label": "Bearer Token",
+          "tone": "fast",
           "dashed": false,
-          "packetCount": 4,
-          "speed": "normal"
+          "packetCount": 3,
+          "speed": "fast"
+        },
+        {
+          "from": "n2",
+          "to": "n3",
+          "label": "0 Queries",
+          "tone": "fast",
+          "dashed": true,
+          "packetCount": 1,
+          "speed": "fast"
         }
       ],
       "metric": {
-        "label": "Amplification",
-        "value": "32x",
-        "tone": "danger"
+        "label": "Auth Latency",
+        "value": "0.2 ms",
+        "tone": "fast"
       },
-      "narration": "Flash memory reads and writes in small pages, but it can only erase data in massive blocks."
+      "narration": "The gateway verifies the cryptographic signature locally and skips the database completely."
     },
     {
       "type": "timeline",
-      "title": "The Write Cycle",
-      "subtitle": "What happens during a single row update",
+      "title": "The Compromise Scenario",
+      "subtitle": "Why stateless auth breaks down",
       "steps": [
         {
           "step": "01",
-          "title": "Read Page",
-          "cue": "read",
-          "detail": "Drive reads valid pages from old block",
-          "tag": "Cache",
-          "tone": "neutral"
-        },
-        {
-          "step": "02",
-          "title": "Modify Data",
-          "cue": "modify",
-          "detail": "App changes your four kilobyte row",
-          "tag": "RAM",
+          "title": "Token Issued",
+          "cue": "issued",
+          "detail": "User logs in and receives a token valid for 24 hours.",
+          "tag": "Auth",
           "tone": "accent"
         },
         {
+          "step": "02",
+          "title": "Account Stolen",
+          "cue": "stolen",
+          "detail": "An attacker steals the token from local storage.",
+          "tag": "Breach",
+          "tone": "danger"
+        },
+        {
           "step": "03",
-          "title": "Rewrite Block",
-          "cue": "rewrite",
-          "detail": "Entire block flushes to new flash location",
-          "tag": "NAND",
+          "title": "Revocation Fails",
+          "cue": "fails",
+          "detail": "You click logout, but the server has no state to update.",
+          "tag": "Trap",
           "tone": "danger"
         }
       ],
-      "narration": "When you read, modify, and rewrite a page, the drive must copy surviving pages to a fresh block before erasing the old one."
-    },
-    {
-      "type": "metric-spotlight",
-      "kicker": "Storage Efficiency",
-      "title": "The Amplification Penalty",
-      "heroValue": "30x",
-      "heroLabel": "Physical data written vs logical app writes",
-      "heroTone": "danger",
-      "comparisons": [
-        {
-          "label": "Sequential Log",
-          "value": "1.1x",
-          "barPercent": 15,
-          "tone": "fast",
-          "note": "Minimal overhead"
-        },
-        {
-          "label": "Random B-Tree",
-          "value": "32.0x",
-          "barPercent": 95,
-          "tone": "danger",
-          "note": "Heavy block churn"
-        }
-      ],
-      "narration": "Random database updates cause write amplification factors exceeding thirty, destroying drive lifespan in months."
-    },
-    {
-      "type": "deep-dive-cards",
-      "title": "Three Mitigations",
-      "subtitle": "How to protect your storage hardware",
-      "items": [
-        {
-          "title": "Over Provisioning",
-          "badge": "Hardware",
-          "cue": "space",
-          "detail": "Leave unallocated disk space for garbage collection",
-          "icon": "shield",
-          "tone": "fast"
-        },
-        {
-          "title": "Append-Only Logs",
-          "badge": "Software",
-          "cue": "sequential",
-          "detail": "Use sequential writes instead of random updates",
-          "icon": "layers",
-          "tone": "fast"
-        },
-        {
-          "title": "Batch Commits",
-          "badge": "Buffers",
-          "cue": "buffers",
-          "detail": "Flush larger memory buffers to reduce frequency",
-          "icon": "cpu",
-          "tone": "fast"
-        }
-      ],
-      "narration": "You fix this by leaving extra space for garbage collection, enforcing sequential layouts, and flushing larger buffers."
+      "narration": "First, a token is issued with a long lifespan. Then, the account credentials are stolen by an attacker. Finally, your logout button fails because the token remains valid until it expires."
     },
     {
       "type": "compare",
-      "title": "B-Trees vs LSM Trees",
+      "title": "Short TTL vs Token Blacklist",
       "top": {
-        "label": "B-Tree Index",
-        "badge": "In-Place",
-        "cue": "updates",
+        "label": "Short Expiry TTL",
+        "badge": "Compromise Window",
+        "cue": "Window",
         "tone": "danger",
-        "barPercent": 85,
+        "barPercent": 40,
         "points": [
-          "Random disk writes",
-          "High write amplification"
+          "Tokens expire every 5 minutes",
+          "Forces constant token refresh requests"
         ]
       },
       "bottom": {
-        "label": "LSM Tree",
-        "badge": "Append",
-        "cue": "append",
+        "label": "Redis Blacklist",
+        "badge": "Instant Revoke",
+        "cue": "Instant",
         "tone": "fast",
-        "barPercent": 30,
+        "barPercent": 95,
         "points": [
-          "Sequential disk writes",
-          "Low write amplification"
+          "Checks token ID in Redis cache",
+          "Blocks compromised sessions immediately"
         ]
       },
-      "bottomCue": "append",
-      "narration": "In-place updates destroy drives with random writes, while append only log structured merge trees write sequentially."
+      "narration": "You can shorten the expiration window, but that increases refresh traffic. The production fix is checking an instant Redis blacklist for logged out tokens."
+    },
+    {
+      "type": "deep-dive-cards",
+      "title": "Three Rules for JWT Safety",
+      "subtitle": "How to secure stateless tokens",
+      "items": [
+        {
+          "title": "Short Expiry",
+          "badge": "TTL",
+          "cue": "Expiry",
+          "detail": "Keep access tokens under fifteen minutes.",
+          "icon": "clock",
+          "tone": "fast"
+        },
+        {
+          "title": "Refresh Tokens",
+          "badge": "Stateful",
+          "cue": "Refresh",
+          "detail": "Store refresh tokens in a database to allow revocation.",
+          "icon": "database",
+          "tone": "accent"
+        },
+        {
+          "title": "Redis Blacklist",
+          "badge": "Cache",
+          "cue": "Blacklist",
+          "detail": "Check revoked token identifiers against a fast memory cache.",
+          "icon": "zap",
+          "tone": "danger"
+        }
+      ],
+      "narration": "Keep access token expiry short, store stateful refresh tokens in your database, and use a fast Redis blacklist for immediate blocks."
+    },
+    {
+      "type": "code",
+      "title": "Production Validation Pattern",
+      "filename": "gateway.go",
+      "lines": [
+        "func VerifyToken(token string) error {",
+        "    claims := ParseClaims(token)",
+        "    if redis.Exists(claims.JTI) {",
+        "        return errors.New(\"token revoked\")",
+        "    }",
+        "    return nil",
+        "}"
+      ],
+      "highlightLines": [
+        3,
+        4
+      ],
+      "captionNote": "Check Redis blacklist ID before accepting token",
+      "narration": "Your API gateway must check the token identifier against Redis on critical requests."
     },
     {
       "type": "interview-hook",
-      "takeaway": "Always favor sequential writes to reduce solid state wear.",
-      "highlightWord": "wear.",
+      "takeaway": "Never rely purely on stateless tokens for sensitive user actions.",
+      "highlightWord": "stateless",
       "questionLabel": "INTERVIEW CHALLENGE",
-      "question": "Which database storage pattern minimizes solid state write amplification?",
+      "question": "How do you instantly invalidate a JWT without querying your SQL database on every request?",
       "options": [
         {
           "key": "A",
-          "text": "In-place B-Tree page updates"
+          "text": "Decrease token expiration time to zero"
         },
         {
           "key": "B",
-          "text": "Append-only log structured merges"
+          "text": "Check a Redis blacklist cache for the token ID"
         },
         {
           "key": "C",
-          "text": "Synchronous unbuffered disk syncs"
+          "text": "Rotate the private RSA signing key globally"
         }
       ],
       "cta": "Drop A, B, or C — answer in pinned comment",
-      "narration": "Always favor sequential writes to reduce solid state wear. Which database storage pattern minimizes solid state write amplification? Drop A, B, or C — check the pinned comment to see if you fell for the trap."
+      "narration": "Never rely purely on stateless tokens for sensitive actions. Here is your interview challenge: how do you instantly invalidate a JWT without querying your SQL database on every request? Drop A, B, or C in the comments and check the pinned comment to see if you fell for the trap."
     }
   ]
 }
