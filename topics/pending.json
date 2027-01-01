@@ -1,260 +1,290 @@
 {
-  "id": "jwt-stateless-auth-flaws",
-  "title": "Why JWTs Are a Security Trap at Scale",
-  "category": "System Design",
+  "id": "database-connection-pooling-exhaustion",
+  "title": "Database Connection Pooling Exhaustion",
+  "category": "Databases",
   "complexity": "medium",
-  "learningObjective": "Master why stateless JSON Web Tokens cannot be instantly revoked and how to fix session invalidation at scale.",
+  "learningObjective": "Master how connection pools fail under load and how transaction timeouts prevent thread starvation.",
   "channelHandle": "@_stacktheory",
   "theme": "dark",
-  "visualPreset": "obsidian-blueprint",
+  "visualPreset": "auto",
   "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": [
-    "JWT",
-    "stateless",
-    "revocation",
-    "Redis",
-    "database",
-    "signature",
-    "session",
-    "claims"
+    "PostgreSQL",
+    "connection pool",
+    "HikariCP",
+    "transaction timeout",
+    "thread starvation",
+    "prepared statements"
   ],
   "social": {
-    "youtubeTitle": "Why JSON Web Tokens Are a Security Trap #systemdesign",
-    "youtubeDescription": "Stateless tokens sound fast until a user's account is compromised and you cannot revoke access. Learn how top systems fix JWT revocation using Redis.",
-    "thumbnailText": "JWT REVOCATION TRAP",
-    "coverHeadline": "Why JWTs Can't Be Revoked Instantly",
+    "youtubeTitle": "Why Adding Database Connections Crashes Your App #systemdesign",
+    "youtubeDescription": "Discover why maxing out PostgreSQL connection pools causes thread starvation. Follow @_stacktheory.",
+    "thumbnailText": "Connection Pool Trap",
+    "coverHeadline": "Stop Maxing Your DB Connections",
     "alternativeHooks": [
-      "You cannot revoke a valid JWT.",
-      "Why your stateless tokens are leaking data.",
-      "The hidden danger of stateless authentication."
+      "Why your connection pool is lying to you",
+      "The hidden cost of database threads",
+      "Why 100 connections is worse than 10"
     ],
-    "caption": "Stateless JWTs make your API scale instantly, but what happens when a hacker steals a valid token and you need to lock them out right now? A or B or C? Drop your guess below—answer is in the pinned comment!",
-    "pinnedComment": "Answer: B — Checking a Redis blacklist defeats the pure stateless nature of JWTs, but it is the only way to instantly revoke active tokens without hitting the database on every single request. Option A fails because short TTLs still leave a window for attackers, and Option C hits disk databases too hard.",
+    "caption": "Opening 500 connections to PostgreSQL sounds fast, but it actually destroys throughput. Which configuration mistake causes connection pool starvation under heavy traffic? \n\nA) Setting pool size equal to CPU core count\nB) Missing transaction timeouts on slow queries\nC) Disabling persistent prepared statements\n\nDrop A, B, or C in the comments — check the pinned comment to see if you fell for the trap!",
+    "pinnedComment": "Answer: B — Without transaction timeouts, a single slow query holds a pool connection forever, starving all incoming requests. Option A sounds smart for compute tasks, but database I/O waits allow much higher pool ratios. Interview tip: Always bound your acquire timeout and cancel runaway transactions at the driver layer!",
     "poll": {
-      "question": "How do you instantly invalidate a valid JWT?",
+      "question": "What is your default database pool size?",
       "options": [
-        "Short expiry TTL",
-        "Redis token blacklist",
-        "Database user lookup",
-        "Change private key"
+        "10 connections",
+        "50 connections",
+        "100 connections",
+        "As many as allowed"
       ]
     },
     "hashtags": [
       "#stacktheory",
       "#systemdesign",
+      "#postgresql",
       "#backend",
-      "#security",
       "#softwareengineering"
     ]
   },
   "scenes": [
     {
       "type": "hook",
-      "variant": "stat-split",
-      "kicker": "System Design · StackTheory",
-      "headline": "You cannot instantly revoke a valid JWT.",
-      "highlightWord": "revoke",
+      "variant": "alert-card",
+      "kicker": "Database Architecture · StackTheory",
+      "headline": "Why more database connections make your app slower.",
+      "highlightWord": "slower.",
       "badge": {
-        "label": "Security Flaw",
-        "value": "Zero Revocation",
+        "label": "Production Alert",
+        "value": "Pool Exhaustion",
         "tone": "danger"
       },
-      "narration": "You cannot instantly revoke a valid JWT once it is signed and issued to a client."
+      "narration": "You configure a database connection pool with one hundred slots so your app can handle heavy traffic."
     },
     {
       "type": "architecture",
-      "title": "Stateless Validation Flow",
-      "subtitle": "No database lookup required",
+      "title": "Connection Pool Bottleneck",
+      "subtitle": "How client requests starve for threads",
       "nodes": [
         {
           "id": "n1",
-          "label": "Client",
-          "sublabel": "Browser",
-          "icon": "globe",
+          "label": "API App",
+          "sublabel": "Node.js / Go",
+          "icon": "server",
           "status": "neutral",
           "x": 20,
-          "y": 25
+          "y": 30
         },
         {
           "id": "n2",
-          "label": "API Gateway",
-          "sublabel": "Verify Sig",
-          "icon": "shield",
-          "status": "fast",
+          "label": "Connection Pool",
+          "sublabel": "Max 100",
+          "icon": "layers",
+          "status": "overloaded",
           "x": 50,
-          "y": 25
+          "y": 30
         },
         {
           "id": "n3",
-          "label": "Database",
-          "sublabel": "User DB",
+          "label": "PostgreSQL",
+          "sublabel": "Disk I/O",
           "icon": "database",
           "status": "neutral",
           "x": 80,
-          "y": 25
+          "y": 30
         }
       ],
       "edges": [
         {
           "from": "n1",
           "to": "n2",
-          "label": "Bearer Token",
+          "label": "500 req/s",
           "tone": "fast",
           "dashed": false,
-          "packetCount": 3,
+          "packetCount": 5,
           "speed": "fast"
         },
         {
           "from": "n2",
           "to": "n3",
-          "label": "0 Queries",
-          "tone": "fast",
+          "label": "Queued",
+          "tone": "danger",
           "dashed": true,
-          "packetCount": 1,
-          "speed": "fast"
+          "packetCount": 2,
+          "speed": "slow"
         }
       ],
       "metric": {
-        "label": "Auth Latency",
-        "value": "0.2 ms",
-        "tone": "fast"
+        "label": "Wait Time",
+        "value": "4,200 ms",
+        "tone": "danger"
       },
-      "narration": "The gateway verifies the cryptographic signature locally and skips the database completely."
+      "narration": "But when a slow query locks up ten connections, incoming requests queue up and your app grinds to a halt."
     },
     {
       "type": "timeline",
-      "title": "The Compromise Scenario",
-      "subtitle": "Why stateless auth breaks down",
+      "title": "The Exhaustion Spiral",
+      "subtitle": "What happens when queries stall",
       "steps": [
         {
           "step": "01",
-          "title": "Token Issued",
-          "cue": "issued",
-          "detail": "User logs in and receives a token valid for 24 hours.",
-          "tag": "Auth",
+          "title": "Burst Traffic",
+          "cue": "burst",
+          "detail": "Traffic spikes and fills all active pool slots",
+          "tag": "Spike",
           "tone": "accent"
         },
         {
           "step": "02",
-          "title": "Account Stolen",
-          "cue": "stolen",
-          "detail": "An attacker steals the token from local storage.",
-          "tag": "Breach",
+          "title": "Slow Query",
+          "cue": "locks",
+          "detail": "One unindexed query locks a table row",
+          "tag": "Block",
           "tone": "danger"
         },
         {
           "step": "03",
-          "title": "Revocation Fails",
-          "cue": "fails",
-          "detail": "You click logout, but the server has no state to update.",
-          "tag": "Trap",
+          "title": "Thread Starvation",
+          "cue": "starves",
+          "detail": "Every subsequent thread blocks waiting for a free slot",
+          "tag": "Fail",
+          "tone": "danger"
+        },
+        {
+          "step": "04",
+          "title": "Cascading 502s",
+          "cue": "crashes",
+          "detail": "API gateway times out and drops client requests",
+          "tag": "Outage",
           "tone": "danger"
         }
       ],
-      "narration": "First, a token is issued with a long lifespan. Then, the account credentials are stolen by an attacker. Finally, your logout button fails because the token remains valid until it expires."
+      "narration": "A sudden traffic burst hits the server, a slow query locks the table, the connection pool starves, and your service crashes."
     },
     {
-      "type": "compare",
-      "title": "Short TTL vs Token Blacklist",
-      "top": {
-        "label": "Short Expiry TTL",
-        "badge": "Compromise Window",
-        "cue": "Window",
-        "tone": "danger",
-        "barPercent": 40,
-        "points": [
-          "Tokens expire every 5 minutes",
-          "Forces constant token refresh requests"
-        ]
-      },
-      "bottom": {
-        "label": "Redis Blacklist",
-        "badge": "Instant Revoke",
-        "cue": "Instant",
-        "tone": "fast",
-        "barPercent": 95,
-        "points": [
-          "Checks token ID in Redis cache",
-          "Blocks compromised sessions immediately"
-        ]
-      },
-      "narration": "You can shorten the expiration window, but that increases refresh traffic. The production fix is checking an instant Redis blacklist for logged out tokens."
+      "type": "metric-spotlight",
+      "kicker": "The Context Switch Tax",
+      "title": "Why 100 Connections Beat 1,000",
+      "heroValue": "10x",
+      "heroLabel": "More context switching overhead with oversized pools",
+      "heroTone": "danger",
+      "comparisons": [
+        {
+          "label": "10 Connections",
+          "value": "1.2 ms",
+          "barPercent": 15,
+          "tone": "fast",
+          "note": "Optimal CPU saturation"
+        },
+        {
+          "label": "1,000 Connections",
+          "value": "48 ms",
+          "barPercent": 95,
+          "tone": "danger",
+          "note": "OS kernel thrashing"
+        }
+      ],
+      "narration": "PostgreSQL allocates a dedicated OS process for every active connection, so having one thousand connections wastes CPU on context switching."
     },
     {
       "type": "deep-dive-cards",
-      "title": "Three Rules for JWT Safety",
-      "subtitle": "How to secure stateless tokens",
+      "title": "Three Rules for Safe Pools",
+      "subtitle": "How senior engineers configure pools",
       "items": [
         {
-          "title": "Short Expiry",
-          "badge": "TTL",
-          "cue": "Expiry",
-          "detail": "Keep access tokens under fifteen minutes.",
-          "icon": "clock",
+          "title": "Match CPU Cores",
+          "badge": "Size",
+          "cue": "cores",
+          "detail": "Keep active DB connections close to core count",
+          "icon": "cpu",
           "tone": "fast"
         },
         {
-          "title": "Refresh Tokens",
-          "badge": "Stateful",
-          "cue": "Refresh",
-          "detail": "Store refresh tokens in a database to allow revocation.",
-          "icon": "database",
+          "title": "Set Query Timeouts",
+          "badge": "Timer",
+          "cue": "timeouts",
+          "detail": "Kill runaway queries before they hold slots",
+          "icon": "clock",
           "tone": "accent"
         },
         {
-          "title": "Redis Blacklist",
-          "badge": "Cache",
-          "cue": "Blacklist",
-          "detail": "Check revoked token identifiers against a fast memory cache.",
-          "icon": "zap",
-          "tone": "danger"
+          "title": "Use PgBouncer",
+          "badge": "Proxy",
+          "cue": "proxy",
+          "detail": "Batch thousands of clients into few DB sessions",
+          "icon": "shield",
+          "tone": "fast"
         }
       ],
-      "narration": "Keep access token expiry short, store stateful refresh tokens in your database, and use a fast Redis blacklist for immediate blocks."
+      "narration": "To fix this, match your pool size to your CPU cores, enforce strict query timeouts, and put a proxy like PgBouncer in front."
+    },
+    {
+      "type": "compare",
+      "title": "Direct Connection vs PgBouncer",
+      "top": {
+        "label": "Direct App Pool",
+        "badge": "Risk",
+        "cue": "Direct",
+        "tone": "danger",
+        "barPercent": 30,
+        "points": [
+          "High memory per backend",
+          "Susceptible to thread starvation"
+        ]
+      },
+      "bottom": {
+        "label": "Transaction Pooling",
+        "badge": "Fast",
+        "cue": "Transaction",
+        "tone": "fast",
+        "barPercent": 90,
+        "points": [
+          "Shares 100 DB slots across 5k clients",
+          "Zero queue pileup"
+        ]
+      },
+      "narration": "Direct connections risk thread exhaustion, but transaction pooling multiplexes thousands of clients over a tiny set of database workers."
     },
     {
       "type": "code",
-      "title": "Production Validation Pattern",
-      "filename": "gateway.go",
+      "title": "HikariCP Production Setup",
+      "filename": "application.yml",
       "lines": [
-        "func VerifyToken(token string) error {",
-        "    claims := ParseClaims(token)",
-        "    if redis.Exists(claims.JTI) {",
-        "        return errors.New(\"token revoked\")",
-        "    }",
-        "    return nil",
-        "}"
+        "spring:",
+        "  datasource:",
+        "    hikari:",
+        "      maximum-pool-size: 20",
+        "      connection-timeout: 3000",
+        "      validation-timeout: 1000"
       ],
       "highlightLines": [
-        3,
-        4
+        4,
+        5
       ],
-      "captionNote": "Check Redis blacklist ID before accepting token",
-      "narration": "Your API gateway must check the token identifier against Redis on critical requests."
+      "captionNote": "Keep pool size small and fail fast on timeouts.",
+      "narration": "Keep your maximum pool size small, set a strict connection timeout, and let requests fail fast instead of piling up."
     },
     {
       "type": "interview-hook",
-      "takeaway": "Never rely purely on stateless tokens for sensitive user actions.",
-      "highlightWord": "stateless",
+      "takeaway": "Smaller connection pools protect databases from thread starvation under load.",
+      "highlightWord": "starvation",
       "questionLabel": "INTERVIEW CHALLENGE",
-      "question": "How do you instantly invalidate a JWT without querying your SQL database on every request?",
+      "question": "Why does doubling your database connection pool size often increase p99 latency?",
       "options": [
         {
           "key": "A",
-          "text": "Decrease token expiration time to zero"
+          "text": "It lowers network packet size"
         },
         {
           "key": "B",
-          "text": "Check a Redis blacklist cache for the token ID"
+          "text": "It causes OS context switching thrashing and locks"
         },
         {
           "key": "C",
-          "text": "Rotate the private RSA signing key globally"
+          "text": "It disables PostgreSQL query caching"
         }
       ],
-      "cta": "Drop A, B, or C — answer in pinned comment",
-      "narration": "Never rely purely on stateless tokens for sensitive actions. Here is your interview challenge: how do you instantly invalidate a JWT without querying your SQL database on every request? Drop A, B, or C in the comments and check the pinned comment to see if you fell for the trap."
+      "cta": "Drop A, B, or C — check the pinned comment for the answer",
+      "narration": "Here is your interview question for today. Drop A, B, or C in the comments, and check the pinned comment to see if you got it right."
     }
   ]
 }
