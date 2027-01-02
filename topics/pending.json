@@ -1,290 +1,252 @@
 {
-  "id": "database-connection-pooling-exhaustion",
-  "title": "Database Connection Pooling Exhaustion",
+  "id": "database-deadlock-detection-at-scale",
+  "title": "Database Deadlock Detection At Scale",
   "category": "Databases",
   "complexity": "medium",
-  "learningObjective": "Master how connection pools fail under load and how transaction timeouts prevent thread starvation.",
+  "learningObjective": "Master how relational databases detect circular wait conditions and how to design queries to prevent deadlock aborts.",
   "channelHandle": "@_stacktheory",
   "theme": "dark",
   "visualPreset": "auto",
   "voice": "en-US-BrianMultilingualNeural",
   "pronunciations": {},
   "keywords": [
+    "deadlock",
     "PostgreSQL",
-    "connection pool",
-    "HikariCP",
-    "transaction timeout",
-    "thread starvation",
-    "prepared statements"
+    "locks",
+    "transactions",
+    "wait-graph",
+    "serialization"
   ],
   "social": {
-    "youtubeTitle": "Why Adding Database Connections Crashes Your App #systemdesign",
-    "youtubeDescription": "Discover why maxing out PostgreSQL connection pools causes thread starvation. Follow @_stacktheory.",
-    "thumbnailText": "Connection Pool Trap",
-    "coverHeadline": "Stop Maxing Your DB Connections",
+    "youtubeTitle": "Why Two Fast Queries Can Kill Your Database #systemdesign",
+    "youtubeDescription": "Discover how PostgreSQL detects circular wait locks and why your retry logic might be making deadlocks worse. Follow @_stacktheory.",
+    "thumbnailText": "DEADLOCK AT SCALE",
+    "coverHeadline": "Database Deadlocks Explained",
     "alternativeHooks": [
-      "Why your connection pool is lying to you",
-      "The hidden cost of database threads",
-      "Why 100 connections is worse than 10"
+      "Your database is secretly killing transactions",
+      "Why two fast queries cause 500 errors",
+      "The silent killer in your SQL logs"
     ],
-    "caption": "Opening 500 connections to PostgreSQL sounds fast, but it actually destroys throughput. Which configuration mistake causes connection pool starvation under heavy traffic? \n\nA) Setting pool size equal to CPU core count\nB) Missing transaction timeouts on slow queries\nC) Disabling persistent prepared statements\n\nDrop A, B, or C in the comments — check the pinned comment to see if you fell for the trap!",
-    "pinnedComment": "Answer: B — Without transaction timeouts, a single slow query holds a pool connection forever, starving all incoming requests. Option A sounds smart for compute tasks, but database I/O waits allow much higher pool ratios. Interview tip: Always bound your acquire timeout and cancel runaway transactions at the driver layer!",
+    "caption": "Ever wonder why two successful transactions suddenly abort with a deadlock error? Test your knowledge: Why does changing the order of UPDATE statements in your transactions prevent deadlocks?\n\n(A) It reduces overall CPU usage\n(B) It eliminates circular wait conditions by enforcing lock ordering\n(C) It forces the database to use sequential scans\n\nDrop A, B, or C in the comments! Answer is in the pinned comment.",
+    "pinnedComment": "Answer: B — Enforcing a strict global lock order guarantees that transactions acquire resources in the same sequence, making circular wait graphs mathematically impossible. Option A is a distractor, and Option C would destroy your query performance! Takeaway: Always update rows in primary key order.",
     "poll": {
-      "question": "What is your default database pool size?",
+      "question": "How do you usually handle database deadlocks in production?",
       "options": [
-        "10 connections",
-        "50 connections",
-        "100 connections",
-        "As many as allowed"
+        "Automatic retry loops",
+        "Redesign lock order",
+        "Switch to NoSQL",
+        "Ignore and log"
       ]
     },
     "hashtags": [
       "#stacktheory",
       "#systemdesign",
+      "#databases",
       "#postgresql",
-      "#backend",
-      "#softwareengineering"
+      "#backend"
     ]
   },
   "scenes": [
     {
       "type": "hook",
       "variant": "alert-card",
-      "kicker": "Database Architecture · StackTheory",
-      "headline": "Why more database connections make your app slower.",
-      "highlightWord": "slower.",
+      "kicker": "Database Anatomy · StackTheory",
+      "headline": "Why two fast queries deadlock your database.",
+      "highlightWord": "deadlock",
       "badge": {
-        "label": "Production Alert",
-        "value": "Pool Exhaustion",
+        "label": "Error 40P01",
+        "value": "Deadlock Detected",
         "tone": "danger"
       },
-      "narration": "You configure a database connection pool with one hundred slots so your app can handle heavy traffic."
+      "narration": "Two transactions run at the same time, but instead of finishing, both suddenly crash with a deadlock error."
     },
     {
       "type": "architecture",
-      "title": "Connection Pool Bottleneck",
-      "subtitle": "How client requests starve for threads",
+      "title": "The Circular Wait Trap",
+      "subtitle": "How two transactions lock each other",
       "nodes": [
         {
           "id": "n1",
-          "label": "API App",
-          "sublabel": "Node.js / Go",
-          "icon": "server",
-          "status": "neutral",
-          "x": 20,
-          "y": 30
+          "label": "Transaction A",
+          "sublabel": "Holds Row 1",
+          "icon": "database",
+          "status": "overloaded",
+          "x": 25,
+          "y": 25
         },
         {
           "id": "n2",
-          "label": "Connection Pool",
-          "sublabel": "Max 100",
-          "icon": "layers",
+          "label": "Transaction B",
+          "sublabel": "Holds Row 2",
+          "icon": "database",
           "status": "overloaded",
-          "x": 50,
-          "y": 30
+          "x": 75,
+          "y": 25
         },
         {
           "id": "n3",
-          "label": "PostgreSQL",
-          "sublabel": "Disk I/O",
-          "icon": "database",
+          "label": "Row 2",
+          "sublabel": "Wants Transaction A",
+          "icon": "shield",
           "status": "neutral",
-          "x": 80,
-          "y": 30
+          "x": 25,
+          "y": 65
+        },
+        {
+          "id": "n4",
+          "label": "Row 1",
+          "sublabel": "Wants Transaction B",
+          "icon": "shield",
+          "status": "neutral",
+          "x": 75,
+          "y": 65
         }
       ],
       "edges": [
         {
           "from": "n1",
-          "to": "n2",
-          "label": "500 req/s",
-          "tone": "fast",
+          "to": "n4",
+          "label": "locks",
+          "tone": "danger",
           "dashed": false,
-          "packetCount": 5,
+          "packetCount": 2,
           "speed": "fast"
         },
         {
           "from": "n2",
           "to": "n3",
-          "label": "Queued",
+          "label": "locks",
           "tone": "danger",
-          "dashed": true,
+          "dashed": false,
           "packetCount": 2,
+          "speed": "fast"
+        },
+        {
+          "from": "n1",
+          "to": "n3",
+          "label": "waits",
+          "tone": "accent",
+          "dashed": true,
+          "packetCount": 1,
+          "speed": "slow"
+        },
+        {
+          "from": "n2",
+          "to": "n4",
+          "label": "waits",
+          "tone": "accent",
+          "dashed": true,
+          "packetCount": 1,
           "speed": "slow"
         }
       ],
       "metric": {
-        "label": "Wait Time",
-        "value": "4,200 ms",
+        "label": "State",
+        "value": "Circular Wait",
         "tone": "danger"
       },
-      "narration": "But when a slow query locks up ten connections, incoming requests queue up and your app grinds to a halt."
+      "narration": "Transaction A locks row one and waits for row two. Meanwhile, transaction B locks row two and waits for row one, creating an endless loop."
     },
     {
       "type": "timeline",
-      "title": "The Exhaustion Spiral",
-      "subtitle": "What happens when queries stall",
+      "title": "Deadlock Lifecycle",
+      "subtitle": "From collision to cleanup",
       "steps": [
         {
           "step": "01",
-          "title": "Burst Traffic",
-          "cue": "burst",
-          "detail": "Traffic spikes and fills all active pool slots",
-          "tag": "Spike",
+          "title": "Exclusive Locks",
+          "cue": "locks",
+          "detail": "Transactions acquire row-level locks independently.",
+          "tag": "Acquire",
           "tone": "accent"
         },
         {
           "step": "02",
-          "title": "Slow Query",
-          "cue": "locks",
-          "detail": "One unindexed query locks a table row",
-          "tag": "Block",
-          "tone": "danger"
+          "title": "Wait-For Graph",
+          "cue": "graph",
+          "detail": "Background worker builds a dependency graph of waiting queries.",
+          "tag": "Monitor",
+          "tone": "fast"
         },
         {
           "step": "03",
-          "title": "Thread Starvation",
-          "cue": "starves",
-          "detail": "Every subsequent thread blocks waiting for a free slot",
-          "tag": "Fail",
-          "tone": "danger"
-        },
-        {
-          "step": "04",
-          "title": "Cascading 502s",
-          "cue": "crashes",
-          "detail": "API gateway times out and drops client requests",
-          "tag": "Outage",
+          "title": "Victim Selection",
+          "cue": "victim",
+          "detail": "Database aborts the cheapest transaction to break the cycle.",
+          "tag": "Rollback",
           "tone": "danger"
         }
       ],
-      "narration": "A sudden traffic burst hits the server, a slow query locks the table, the connection pool starves, and your service crashes."
-    },
-    {
-      "type": "metric-spotlight",
-      "kicker": "The Context Switch Tax",
-      "title": "Why 100 Connections Beat 1,000",
-      "heroValue": "10x",
-      "heroLabel": "More context switching overhead with oversized pools",
-      "heroTone": "danger",
-      "comparisons": [
-        {
-          "label": "10 Connections",
-          "value": "1.2 ms",
-          "barPercent": 15,
-          "tone": "fast",
-          "note": "Optimal CPU saturation"
-        },
-        {
-          "label": "1,000 Connections",
-          "value": "48 ms",
-          "barPercent": 95,
-          "tone": "danger",
-          "note": "OS kernel thrashing"
-        }
-      ],
-      "narration": "PostgreSQL allocates a dedicated OS process for every active connection, so having one thousand connections wastes CPU on context switching."
-    },
-    {
-      "type": "deep-dive-cards",
-      "title": "Three Rules for Safe Pools",
-      "subtitle": "How senior engineers configure pools",
-      "items": [
-        {
-          "title": "Match CPU Cores",
-          "badge": "Size",
-          "cue": "cores",
-          "detail": "Keep active DB connections close to core count",
-          "icon": "cpu",
-          "tone": "fast"
-        },
-        {
-          "title": "Set Query Timeouts",
-          "badge": "Timer",
-          "cue": "timeouts",
-          "detail": "Kill runaway queries before they hold slots",
-          "icon": "clock",
-          "tone": "accent"
-        },
-        {
-          "title": "Use PgBouncer",
-          "badge": "Proxy",
-          "cue": "proxy",
-          "detail": "Batch thousands of clients into few DB sessions",
-          "icon": "shield",
-          "tone": "fast"
-        }
-      ],
-      "narration": "To fix this, match your pool size to your CPU cores, enforce strict query timeouts, and put a proxy like PgBouncer in front."
+      "narration": "The database constantly inspects active locks, builds a wait-for graph, and picks a victim to roll back."
     },
     {
       "type": "compare",
-      "title": "Direct Connection vs PgBouncer",
+      "title": "The Fix: Lock Ordering",
       "top": {
-        "label": "Direct App Pool",
-        "badge": "Risk",
-        "cue": "Direct",
+        "label": "Unordered Updates",
+        "badge": "Fails",
+        "cue": "randomly",
         "tone": "danger",
-        "barPercent": 30,
+        "barPercent": 85,
         "points": [
-          "High memory per backend",
-          "Susceptible to thread starvation"
+          "Random access order",
+          "Frequent deadlocks under load"
         ]
       },
       "bottom": {
-        "label": "Transaction Pooling",
-        "badge": "Fast",
-        "cue": "Transaction",
+        "label": "Sorted Updates",
+        "badge": "Robust",
+        "cue": "primary",
         "tone": "fast",
-        "barPercent": 90,
+        "barPercent": 20,
         "points": [
-          "Shares 100 DB slots across 5k clients",
-          "Zero queue pileup"
+          "Always sort by primary key",
+          "Zero circular wait conditions"
         ]
       },
-      "narration": "Direct connections risk thread exhaustion, but transaction pooling multiplexes thousands of clients over a tiny set of database workers."
+      "narration": "If you update rows randomly, deadlocks happen constantly. But if you always sort your queries by primary key, deadlocks disappear."
     },
     {
       "type": "code",
-      "title": "HikariCP Production Setup",
-      "filename": "application.yml",
+      "title": "Safe Transaction Pattern",
+      "filename": "queries.sql",
       "lines": [
-        "spring:",
-        "  datasource:",
-        "    hikari:",
-        "      maximum-pool-size: 20",
-        "      connection-timeout: 3000",
-        "      validation-timeout: 1000"
+        "BEGIN;",
+        "SELECT * FROM accounts",
+        "WHERE id IN (12, 45)",
+        "ORDER BY id ASC",
+        "FOR UPDATE;",
+        "UPDATE accounts SET balance = balance - 100;",
+        "COMMIT;"
       ],
       "highlightLines": [
-        4,
-        5
+        4
       ],
-      "captionNote": "Keep pool size small and fail fast on timeouts.",
-      "narration": "Keep your maximum pool size small, set a strict connection timeout, and let requests fail fast instead of piling up."
+      "captionNote": "Enforce deterministic lock order using ORDER BY id ASC",
+      "narration": "Always add an explicit order clause before locking rows so every transaction waits in the exact same sequence."
     },
     {
       "type": "interview-hook",
-      "takeaway": "Smaller connection pools protect databases from thread starvation under load.",
-      "highlightWord": "starvation",
+      "takeaway": "Always acquire database locks in a strict deterministic order.",
+      "highlightWord": "order.",
       "questionLabel": "INTERVIEW CHALLENGE",
-      "question": "Why does doubling your database connection pool size often increase p99 latency?",
+      "question": "Why does adding a retry loop around deadlocked transactions sometimes cause database CPU spikes?",
       "options": [
         {
           "key": "A",
-          "text": "It lowers network packet size"
+          "text": "It increases network packet size"
         },
         {
           "key": "B",
-          "text": "It causes OS context switching thrashing and locks"
+          "text": "Immediate retries re-create the exact same lock contention storm"
         },
         {
           "key": "C",
-          "text": "It disables PostgreSQL query caching"
+          "text": "It forces the database to flush its buffer pool"
         }
       ],
-      "cta": "Drop A, B, or C — check the pinned comment for the answer",
-      "narration": "Here is your interview question for today. Drop A, B, or C in the comments, and check the pinned comment to see if you got it right."
+      "cta": "Drop A, B, or C — check the pinned comment to see if you fell for the trap.",
+      "narration": "Here is your interview question. Why do immediate retries cause CPU spikes? Drop A, B, or C, and check the pinned comment to see if you fell for the trap."
     }
   ]
 }
